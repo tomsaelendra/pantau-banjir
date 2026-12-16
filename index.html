@@ -233,15 +233,33 @@ function pick(id,fromList){sel=id;render();
   if(fromList){const p=PA.find(x=>x.id===id);p&&p.lat&&MAP&&MAP.panTo([p.lat,p.lon])}
   $('det').scrollIntoView({behavior:'smooth',block:'nearest'})}
 
+
+/* ---------- perkiraan Manggarai (uji coba) ----------
+   Regresi linear per horizon 1-12 jam, dilatih dari data DSDA 18 Sep - 16 Des 2026 (per jam).
+   Masukan: Depok (118), Jembatan Kuning Cikambangan (191), Jembatan MT. Haryono (193), Manggarai (157). */
+const FM={id:'157',W:[[[-0.0819,0.0132,0.0103,-0.037,0.0138,-0.0023,0.0176,-0.0253,0.5851,0.0436,0.3734,-0.0645,0.0068],2],[[0.2131,-0.0183,0.0124,-0.0576,0.0414,-0.0119,-0.0352,0.0503,1.3738,0.0431,0.1602,-0.0404,-0.0408],6],[[1.0124,-0.1428,0.0617,-0.0404,0.0578,-0.0389,-0.1866,0.2733,1.8023,0.0086,0.0057,-0.0015,-0.1515],11],[[1.9348,-0.2986,0.1226,-0.0012,0.0872,-0.1161,-0.3033,0.5203,1.8651,-0.018,-0.0095,0.0176,-0.2818],19],[[2.7801,-0.3859,0.1715,0.0387,0.1125,-0.2647,-0.3424,0.7493,1.7286,-0.0253,0.0539,0.0139,-0.4021],22],[[3.5065,-0.3251,0.1876,0.0648,0.1213,-0.4563,-0.3212,0.9508,1.4784,0.0206,0.0928,-0.0166,-0.5005],28],[[4.0195,-0.2142,0.1901,0.0753,0.1405,-0.5462,-0.2798,1.0807,1.1528,0.1495,-0.0005,-0.071,-0.5714],28],[[4.4205,-0.1109,0.1828,0.0746,0.136,-0.5211,-0.2337,1.1778,0.9412,0.2312,-0.0331,-0.1269,-0.6168],31],[[4.8661,-0.0505,0.1662,0.0497,0.1048,-0.4212,-0.1926,1.2669,0.8582,0.2628,-0.0708,-0.1622,-0.6504],33],[[5.3193,-0.0113,0.152,0.0031,0.0897,-0.311,-0.1772,1.3081,0.8056,0.2874,-0.1514,-0.1808,-0.6787],36],[[5.7672,-0.0036,0.1437,-0.0431,0.0847,-0.2098,-0.1831,1.3054,0.655,0.356,-0.2525,-0.2101,-0.6981],40],[[6.1098,-0.0056,0.115,-0.0713,0.092,-0.1425,-0.1691,1.2458,0.5178,0.4097,-0.2927,-0.2453,-0.7002],47]],med:{dep:82.8,jkc:30,mth:13.2}};
+function forecast(){
+  const by=id=>PA.find(x=>x.id===id),S={mgr:by('157'),dep:by('118'),jkc:by('191'),mth:by('193')};
+  if(Object.values(S).some(q=>!q||!q.live))return null;
+  const H0=Math.floor(S.mgr.pts[S.mgr.pts.length-1][0]/36e5);
+  const hv=(k,j)=>{const a=S[k].pts.filter(q=>Math.floor(q[0]/36e5)===H0-j);return a.length?a.reduce((s,q)=>s+q[1],0)/a.length:null};
+  const r=(k,n)=>{const a=hv(k,0),b=hv(k,n);return a==null||b==null?null:a-b};
+  const f=[1,r('dep',3),r('dep',6),r('dep',9),hv('dep',0)-FM.med.dep,r('jkc',3),r('jkc',6),hv('jkc',0)-FM.med.jkc,r('mth',1),r('mth',3),r('mgr',1),r('mgr',3),hv('mth',0)-FM.med.mth];
+  if(f.some(v=>v==null||isNaN(v)))return null;
+  const y0=S.mgr.pts[S.mgr.pts.length-1][1],t0=S.mgr.pts[S.mgr.pts.length-1][0];
+  return FM.W.map(([w,q],i)=>{const d=f.reduce((s,v,j)=>s+v*w[j],0);return[t0+(i+1)*36e5,y0+d,q]});
+}
+function lvAt(p,v){return v>=p.siaga[2]?3:v>=p.siaga[1]?2:v>=p.siaga[0]?1:0}
 function drawDet(){
   const p=PA.find(x=>x.id===sel);if(!p){$('det').innerHTML='';return}
-  const P=win(p,RNG),m=maxIn(p,RNG),lo=P.length?Math.min(...P.map(x=>x[1])):null;
+  const P=win(p,RNG),FC=p.id===FM.id?forecast():null;
   $('det').innerHTML='<div class="dh"><b>'+esc(p.nama)+'</b><span class="big" style="color:'+col(p)+'">'+Math.round(p.v)+' cm</span><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+(p.st&&p.st!==LV[p.lv][0]?' ('+esc(p.st)+')':'')+'</span><small class="note">'+esc(p.sungai)+' · '+esc(p.tg.replace('T',' '))+' WIB</small></div>'+
     '<div class="ctl" id="rng" style="margin:8px 0">'+[6,12,24,48].map(n=>'<button data-n="'+n+'"'+(n===RNG?' class="p"':'')+' style="min-height:36px">'+n+' jam</button>').join('')+'</div>'+
-    '<p class="note">'+(p.live?'Data DSDA per 10 menit.':'Memuat riwayat DSDA…')+' Arahkan kursor atau sentuh grafik untuk melihat angka pastinya. Garis putus-putus: batas Waspada '+Math.round(p.siaga[0])+', Siaga '+Math.round(p.siaga[1])+', Bahaya '+Math.round(p.siaga[2])+' cm.</p><svg id="paC"></svg>';
+    (FC?'<div style="border:2px dashed #7b4fa0;border-radius:8px;padding:8px 12px;margin:0 0 10px"><b>Perkiraan 3 / 6 / 12 jam ke depan (uji coba):</b> '+[3,6,12].map(h=>{const z=FC[h-1],lv=lvAt(p,z[1]);return'<span style="white-space:nowrap">pukul '+hm(z[0])+' sekitar <b>'+Math.round(z[1]-z[2])+'–'+Math.round(z[1]+z[2])+' cm</b> ('+LV[lv][0]+')</span>'}).join(' · ')+'<br><small class="nos">Dihitung dari kenaikan air di Depok, Jembatan Kuning dan MT. Haryono. Model statistik dari data DSDA 90 hari, bukan data pengukuran dan bukan peringatan resmi.</small></div>':'')+'<p class="note">'+(p.live?'Data DSDA per 10 menit.':'Memuat riwayat DSDA…')+' Arahkan kursor atau sentuh grafik untuk melihat angka pastinya. Garis putus-putus: batas Waspada '+Math.round(p.siaga[0])+', Siaga '+Math.round(p.siaga[1])+', Bahaya '+Math.round(p.siaga[2])+' cm.</p><svg id="paC"></svg>';
   $('rng').onclick=e=>{const n=+e.target.dataset.n;if(n){RNG=n;drawDet()}};
   const svg=$('paC'),W=svg.clientWidth||600,Hh=280,l=62,r=14,b=26,t=26;
-  const t1=Date.now(),t0=t1-RNG*3600e3,vs=P.map(x=>x[1]);if(!vs.length)vs.push(p.v);
+  const fh=FC?Math.min(12,Math.max(3,RNG/2)):0,tn=Date.now(),t1=tn+fh*36e5,t0=tn-RNG*3600e3,vs=P.map(x=>x[1]);if(!vs.length)vs.push(p.v);
+  if(FC)FC.slice(0,fh).forEach(z=>vs.push(z[1]-z[2],z[1]+z[2]));
   const lo2=Math.min(...vs),hi=Math.max(...vs);
   const sp=Math.max(hi-lo2,10),nr=p.siaga.filter(v=>v>lo2-sp*.5-10&&v<hi+sp*.5+10);
   let mx=Math.max(hi,...nr),mn=Math.min(lo2,...nr);const pd=(mx-mn||20)*.12;mx+=pd;mn-=pd;
@@ -261,6 +279,10 @@ function drawDet(){
     P.forEach(q=>{const d=new Date(q[0]);if(d.getMinutes()!==0||d.getHours()%every)return;const xx=x(q[0]),yy=y(q[1]);if(xx-lastX<30)return;lastX=xx;
       o+='<circle cx="'+xx+'" cy="'+yy+'" r="3.5" fill="var(--rain)"/><text x="'+xx+'" y="'+(yy-8)+'" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:11px">'+Math.round(q[1])+'</text>'});
   }
+  if(FC&&P.length){const L0=P[P.length-1],F=[[L0[0],L0[1],0]].concat(FC.slice(0,fh));
+    o+='<path d="'+F.map((z,i)=>(i?'L':'M')+x(z[0]).toFixed(1)+','+y(z[1]+z[2]).toFixed(1)).join('')+F.slice().reverse().map(z=>'L'+x(z[0]).toFixed(1)+','+y(z[1]-z[2]).toFixed(1)).join('')+'Z" fill="#7b4fa0" opacity=".15"/>';
+    o+='<path d="'+F.map((z,i)=>(i?'L':'M')+x(z[0]).toFixed(1)+','+y(z[1]).toFixed(1)).join('')+'" fill="none" stroke="#7b4fa0" stroke-width="2.5" stroke-dasharray="7 5"/>';
+    o+='<line x1="'+x(tn)+'" x2="'+x(tn)+'" y1="'+t+'" y2="'+(Hh-b)+'" stroke="var(--acc)" stroke-width="1.5"/><text x="'+(x(tn)+4)+'" y="'+(t-6)+'" style="fill:#7b4fa0;font-weight:700">perkiraan →</text>'}
   o+='<g id="hv" style="display:none;pointer-events:none"><line id="hvL" y1="'+t+'" y2="'+(Hh-b)+'" stroke="#b3123f" stroke-width="1.5"/><circle id="hvC" r="6" fill="var(--ink)" stroke="#fff" stroke-width="2"/><rect id="hvR" rx="5" height="40" fill="var(--ink)"/><text id="hvT" style="fill:var(--bg);font-weight:800;font-size:15px"></text><text id="hvS" style="fill:var(--bg);font-size:11px"></text></g>';
   o+='<rect x="'+l+'" y="'+t+'" width="'+(W-l-r)+'" height="'+(Hh-b-t)+'" fill="transparent" id="hvA" style="cursor:crosshair;touch-action:pan-y"/>';
   svg.innerHTML=o;
