@@ -211,7 +211,7 @@ function pick(id,fromList){sel=id;render();
 
 function drawDet(){
   const p=PA.find(x=>x.id===sel);if(!p){$('det').innerHTML='';return}
-  $('det').innerHTML='<div class="dh"><b>'+esc(p.nama)+'</b><span class="big" style="color:'+col(p)+'">'+Math.round(p.v)+' cm</span><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+' ('+esc(p.st)+')</span><small class="note">'+esc(p.sungai)+' · '+esc(p.tg.replace('T',' '))+' WIB</small></div>'+
+  $('det').innerHTML='<div class="dh"><b>'+esc(p.nama)+'</b><span class="big" style="color:'+col(p)+'">'+Math.round(p.v)+' cm</span><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+(p.st&&p.st!==LV[p.lv][0]?' ('+esc(p.st)+')':'')+'</span><small class="note">'+esc(p.sungai)+' · '+esc(p.tg.replace('T',' '))+' WIB</small></div>'+
     '<p class="note">Garis putus-putus: batas Waspada '+Math.round(p.siaga[0])+', Siaga '+Math.round(p.siaga[1])+', Bahaya '+Math.round(p.siaga[2])+' cm.</p><svg id="paC"></svg>';
   const svg=$('paC'),W=svg.clientWidth||600,Hh=250,l=44,b=24,t=12,H=hrs(p.h),vs=H.map(x=>x[1]).filter(v=>v!=null);
   if(!vs.length)vs.push(p.v);
