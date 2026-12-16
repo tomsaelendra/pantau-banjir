@@ -214,21 +214,21 @@ function pick(id,fromList){sel=id;render();
 function drawDet(){
   const p=PA.find(x=>x.id===sel);if(!p){$('det').innerHTML='';return}
   $('det').innerHTML='<div class="dh"><b>'+esc(p.nama)+'</b><span class="big" style="color:'+col(p)+'">'+Math.round(p.v)+' cm</span><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+(p.st&&p.st!==LV[p.lv][0]?' ('+esc(p.st)+')':'')+'</span><small class="note">'+esc(p.sungai)+' · '+esc(p.tg.replace('T',' '))+' WIB</small></div>'+
-    '<div class="ctl" id="rng" style="margin:8px 0">'+[6,12,24,48].map(n=>'<button data-n="'+n+'"'+(n===RNG?' class="p"':'')+' style="min-height:36px">'+n+' jam</button>').join('')+'</div>'+(()=>{const m=maxIn(p,RNG);if(!m)return'';const lim=key(new Date(Date.now()-RNG*3600e3)).slice(0,13),lo=Math.min(...p.pts.filter(([k])=>k.slice(0,13)>=lim).map(x=>x[1]));return'<p style="margin:0 0 4px"><b>Tertinggi '+RNG+' jam terakhir: '+Math.round(m[1])+' cm</b>, pukul '+esc(m[0].slice(11,16))+' WIB tanggal '+esc(m[0].slice(8,10)+'/'+m[0].slice(5,7))+'. Terendah: '+Math.round(lo)+' cm.</p>'})()+'<p class="note">Garis putus-putus: batas Waspada '+Math.round(p.siaga[0])+', Siaga '+Math.round(p.siaga[1])+', Bahaya '+Math.round(p.siaga[2])+' cm.</p><svg id="paC"></svg>';
-  const svg=$('paC'),W=svg.clientWidth||600,Hh=250,l=44,b=24,t=12,H=hrs(p.h,RNG),vs=H.map(x=>x[1]).filter(v=>v!=null);
+    '<div class="ctl" id="rng" style="margin:8px 0">'+[6,12,24,48].map(n=>'<button data-n="'+n+'"'+(n===RNG?' class="p"':'')+' style="min-height:36px">'+n+' jam</button>').join('')+'</div>'+(()=>{const m=maxIn(p,RNG);if(!m)return'';const lim=key(new Date(Date.now()-RNG*3600e3)).slice(0,13),lo=Math.min(...p.pts.filter(([k])=>k.slice(0,13)>=lim).map(x=>x[1]));return'<p style="margin:0 0 4px"><b>Tertinggi '+RNG+' jam terakhir: '+Math.round(m[1])+' cm</b>, pukul '+esc(m[0].slice(11,16))+' WIB tanggal '+esc(m[0].slice(8,10)+'/'+m[0].slice(5,7))+'. Terendah: '+Math.round(lo)+' cm.</p>'})()+'<p class="note">Riwayat dicatat sejak 17 Des 2026 pukul 01.00 WIB. Garis putus-putus: batas Waspada '+Math.round(p.siaga[0])+', Siaga '+Math.round(p.siaga[1])+', Bahaya '+Math.round(p.siaga[2])+' cm.</p><svg id="paC"></svg>';
+  const svg=$('paC'),W=svg.clientWidth||600,Hh=250,l=62,b=24,t=12,H=hrs(p.h,RNG),vs=H.map(x=>x[1]).filter(v=>v!=null);
   $('rng').onclick=e=>{const n=+e.target.dataset.n;if(n){RNG=n;drawDet()}};
   if(!vs.length)vs.push(p.v);
   const lo=Math.min(...vs),hi=Math.max(...vs);
   const near=p.siaga.filter(v=>v>lo-(hi-lo+50)&&v<hi+(hi-lo+50)*1.5);
   let mx=Math.max(hi,...near),mn=Math.min(lo,...near);const pd=(mx-mn||20)*.12;mx+=pd;mn-=pd;
   const x=i=>l+i*(W-l-8)/(RNG-1),y=v=>Hh-b-(v-mn)/(mx-mn)*(Hh-b-t);let o='';
-  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+Math.round(v)+'</text>'}
+  const stp=[1,2,5,10,20,25,50,100,200,250,500].find(z=>(mx-mn)/z<=5)||1000;for(let v=Math.ceil(mn/stp)*stp;v<=mx;v+=stp)o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
+  o+='<text transform="translate(14,'+((Hh-b+t)/2)+') rotate(-90)" text-anchor="middle" style="font-weight:600">Tinggi muka air (cm)</text>';
   p.siaga.forEach((v,i)=>{if(v>mn&&v<mx)o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+LV[i+1][1]+'" stroke-dasharray="6 4" stroke-width="1.5"/><text x="'+(W-4)+'" y="'+(y(v)-4)+'" text-anchor="end" style="fill:'+LV[i+1][1]+'">'+LV[i+1][0]+'</text>'});
   let d='';H.forEach((h,i)=>{if(h[1]==null)return;d+=(d&&H[i-1][1]!=null?'L':'M')+x(i).toFixed(1)+','+y(h[1]).toFixed(1)});
   o+='<path d="'+d+'" fill="none" stroke="var(--rain)" stroke-width="2.5"/>';
   H.forEach((h,i)=>{if(h[1]!=null)o+='<circle cx="'+x(i)+'" cy="'+y(h[1])+'" r="3" fill="var(--rain)"><title>'+esc(h[0].slice(8,10)+'/'+h[0].slice(5,7)+' '+h[0].slice(11))+': '+esc(Math.round(h[1]))+' cm</title></circle>'});
   H.forEach((h,i)=>{if(i%Math.max(1,RNG/8))return;o+='<text x="'+x(i)+'" y="'+(Hh-6)+'" text-anchor="middle">'+(h[0].slice(11,13)==='00'?h[0].slice(8,10)+'/'+h[0].slice(5,7):h[0].slice(11,16))+'</text>'});
-  if(vs.length<3)o+='<text x="'+(l+10)+'" y="'+(t+14)+'">Riwayat dicatat sejak 17 Des 2026 dini hari, grafik terisi bertahap.</text>';
   svg.innerHTML=o;
 }
 
