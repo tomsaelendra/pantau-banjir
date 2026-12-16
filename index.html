@@ -201,9 +201,8 @@ function spark(p){const H=hrs(p.h),vals=H.map(x=>x[1]).filter(v=>v!=null);if(val
   return'<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="'+dd+'" fill="none" stroke="'+stCol(p.status)+'" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'}
 function drawPA(){
   let o='',last='';
-  PA.forEach((p,i)=>{if(p.sungai!==last){o+='<div class="grp">'+esc(p.sungai||'Lainnya')+'</div>';last=p.sungai}
-    const dv=isNaN(p.prev)?'':(p.v-p.prev>0?'▲ ':p.v-p.prev<0?'▼ ':'= ')+Math.abs(p.v-p.prev)+' cm';
-    o+='<button class="pa" data-i="'+i+'"><span><b>'+esc(p.nama)+'</b><span class="tag" style="background:'+stCol(p.status)+'">'+esc(p.status||'–')+'</span> <small>'+esc(p.tg.slice(11))+' WIB</small></span>'+spark(p)+'<span class="v">'+esc(p.v)+' cm<small>'+esc(dv)+'</small></span></button>'});
+  PA.forEach((p,i)=>{const dv=isNaN(p.prev)?'':(p.v-p.prev>0?'▲ ':p.v-p.prev<0?'▼ ':'= ')+Math.abs(p.v-p.prev)+' cm';
+    o+='<button class="pa" data-i="'+i+'"><span><b>'+esc(p.nama)+'</b><span class="tag" style="background:'+stCol(p.status)+'">'+esc(p.status||'–')+'</span> <small>'+esc(p.sungai)+' · '+esc(p.tg.slice(11))+' WIB</small></span>'+spark(p)+'<span class="v">'+esc(p.v)+' cm<small>'+esc(dv)+'</small></span></button>'});
   $('pa').innerHTML=o;
   $('pa').onclick=e=>{const b=e.target.closest('.pa');if(!b)return;paSel=+b.dataset.i;drawDet();$('paDet').scrollIntoView({behavior:'smooth',block:'nearest'})};
   drawDet();
