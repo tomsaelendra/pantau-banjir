@@ -4,250 +4,278 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pantau banjir live</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6f0f2);--sea:light-dark(#bfe3ee,#16384a);--mute:light-dark(#5a6b74,#9fb3bb);--line:light-dark(#d9dccf,#24404e);--acc:#d6127e;--rain:light-dark(#1f78b4,#5fb4e8);--riv:light-dark(#a8551b,#e0955c)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
-header{background:var(--sea);padding:28px 16px 22px}
+header{background:var(--sea);padding:24px 16px 18px}
 .w{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800}
-#loc{color:var(--mute);margin:0 0 14px}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800}
+#loc{color:var(--mute);margin:0 0 12px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px}
 button,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
 button{cursor:pointer;font-weight:600}
 button.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-input{flex:1 1 220px}
+input{flex:1 1 200px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #res{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 #res button{min-height:36px;font-weight:400;font-size:14px}
-.status{padding:20px 16px;color:#fff}
-.status b{font-size:clamp(24px,4vw,36px);line-height:1.1;display:block;font-weight:800}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0;border-bottom:1px solid var(--line)}
-.figs div{padding:16px;border-right:1px solid var(--line)}
-.figs small{display:block;color:var(--mute);font-size:14px}
-.figs strong{font-size:30px;font-weight:800;line-height:1.2}
-section{padding:24px 16px;border-bottom:1px solid var(--line)}
-h2{font-size:22px;margin:0 0 4px}
+#err{color:var(--acc);font-weight:600;margin:6px 0 0}
+#err:empty{display:none}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));color:#fff}
+.sum div{padding:14px 16px}
+.sum strong{display:block;font-size:clamp(26px,5vw,40px);font-weight:800;line-height:1}
+.sum small{font-size:14px;font-weight:600}
+#map{height:min(62vh,560px);z-index:0}
+.mk{display:flex;align-items:center;justify-content:center;border-radius:99px;border:2px solid #fff;color:#fff;font:800 11px/1 Overpass,sans-serif;box-shadow:0 1px 4px #0006;white-space:nowrap}
+.me{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 0 0 2px var(--acc)}
+section{padding:22px 16px;border-bottom:1px solid var(--line)}
+h2{font-size:22px;margin:0 0 4px;line-height:1.2}
 .note{color:var(--mute);font-size:14px;margin:0 0 10px}
-svg{width:100%;height:260px;display:block}
+svg{width:100%;display:block}
 svg text{fill:var(--mute);font-size:12px;font-family:Overpass,sans-serif}
-#pa{display:grid;gap:0}
-.pa{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;text-align:start;min-height:56px;border-radius:0;font-weight:400;padding-inline:0}
-.pa b{display:block;font-size:15px}.pa small{color:var(--mute);font-size:13px}
-.pa svg{height:40px}.pa .v{text-align:end;font-weight:800;font-size:18px;white-space:nowrap}
-.pa .v small{display:block;font-weight:600}
-.tag{display:inline-block;padding:1px 8px;border-radius:99px;color:#fff;font-size:12px;font-weight:600}
-.grp{font-weight:800;margin:18px 0 2px;font-size:15px;color:var(--mute)}
-#paDet svg{height:240px}
-#map{height:340px;border-radius:8px;margin:8px 0 12px;z-index:0}
-.nos{color:var(--mute);font-size:13px;align-self:center}
+#c1,#c2{height:240px}#paC{height:250px}
+#det:empty{display:none}
+#det{background:light-dark(#fff,#132a36);border:1px solid var(--line);border-radius:10px;padding:14px 14px 6px;margin-bottom:14px}
+.dh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
+.dh b{font-size:20px}.dh .big{font-size:28px;font-weight:800}
+.hd,.pa{display:grid;grid-template-columns:2.2em minmax(0,2fr) minmax(0,1.6fr) 5.5em 5.5em;gap:10px;align-items:center}
+.hd{font-size:13px;color:var(--mute);font-weight:600;padding:6px 0;border-bottom:2px solid var(--line)}
+.pa{width:100%;padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:start;font-weight:400;min-height:56px}
+.pa:hover{background:light-dark(#f0f2e8,#132a36)}
+.pa.on{background:light-dark(#e3f2f7,#16384a)}
+.pa .no{color:var(--mute);font-size:13px;text-align:center}
+.pa b{display:block;font-size:15px;line-height:1.25}.pa small{color:var(--mute);font-size:13px}
+.pa svg{height:34px}.pa .v{text-align:end;font-weight:800;font-size:18px;white-space:nowrap}
+.pa .d{text-align:end;font-size:14px;font-weight:600;white-space:nowrap}
+.up{color:#c0392b}.dn{color:#1d7a55}
+.tag{display:inline-block;padding:0 8px;border-radius:99px;color:#fff;font-size:12px;font-weight:600;margin-inline-end:4px}
+.nos{color:var(--mute);font-size:12px}
+@media(max-width:640px){.hd,.pa{grid-template-columns:minmax(0,1fr) 5em 4.5em}.hd span:nth-child(1),.hd span:nth-child(3),.pa .no,.pa svg,.pa .nos{display:none}.sum div{padding:10px}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));border:1px solid var(--line);border-radius:8px;margin-bottom:14px}
+.figs div{padding:12px 14px;border-right:1px solid var(--line)}
+.figs small{display:block;color:var(--mute);font-size:13px}
+.figs strong{font-size:24px;font-weight:800;line-height:1.2}
 footer{padding:20px 16px;color:var(--mute);font-size:14px}
 a{color:var(--rain)}
-#err{color:var(--acc);font-weight:600}
 </style>
 </head>
 <body>
 <header><div class="w">
-<h1 id="ttl">Pantau banjir di lokasi Tom</h1>
-<p id="loc">Mencari lokasi…</p>
+<h1 id="ttl">Tinggi muka air pintu air Jakarta</h1>
+<p id="loc">Data DSDA DKI Jakarta, 39 lokasi pengamatan. Memuat…</p>
 <div class="ctl">
-<button class="p" id="gps">Pakai lokasi saya</button>
-<input id="q" placeholder="Atau ketik nama daerah, mis. Bekasi" aria-label="Cari daerah">
+<button class="p" id="gps">Lacak lokasi saya</button>
+<input id="q" placeholder="Atau ketik nama daerah, mis. Kemang" aria-label="Cari daerah">
 <button id="cari">Cari</button>
+<button id="stop" hidden>Lihat semua</button>
 <button id="ref">Perbarui</button>
 </div>
 <div id="res"></div>
 <p id="err"></p>
 </div></header>
-<div class="status" id="st"><div class="w"><b>Memuat data…</b><span></span></div></div>
-<div class="w figs" id="figs"></div>
+<div class="sum" id="sum"></div>
+<div id="map"></div>
 <div class="w">
-<section><h2>Curah hujan per jam</h2><p class="note">24 jam terakhir dan 48 jam ke depan (mm/jam). Garis merah muda = sekarang. Batas BMKG: lebat 10–20, sangat lebat &gt;20 mm/jam.</p><svg id="c1"></svg></section>
-<section id="pintu-air"><h2>Tinggi muka air pintu air DKI</h2><p class="note" id="paNote">Data DSDA DKI Jakarta. Ketuk satu pintu air untuk melihat grafik per jam 48 jam terakhir.</p><div id="map"></div><div id="paDet"></div><div id="pa">Memuat data pintu air…</div></section>
-<section><h2>Debit sungai terdekat</h2><p class="note">Model GloFAS (m³/detik), 30 hari terakhir dan 7 hari ke depan. Garis putus-putus = debit normal (median). Makin jauh di atasnya, makin tinggi risiko luapan.</p><svg id="c2"></svg></section>
+<section id="pintu-air">
+<h2 id="paH">Semua lokasi pengamatan</h2>
+<p class="note" id="paNote">Ketuk titik di peta atau baris di daftar untuk melihat grafik per jam 48 jam terakhir.</p>
+<div id="det"></div>
+<div class="hd"><span>No</span><span>Lokasi pengamatan</span><span>48 jam</span><span style="text-align:end">Tinggi</span><span style="text-align:end">Perubahan</span></div>
+<div id="pa">Memuat data pintu air…</div>
+</section>
+<section id="cuaca">
+<h2 id="cH">Hujan dan sungai di Jakarta</h2>
+<p class="note">Perkiraan model Open-Meteo. Lacak lokasi atau cari daerah untuk menggantinya.</p>
+<div class="figs" id="figs"></div>
+<h2 style="font-size:17px">Curah hujan per jam</h2>
+<p class="note">24 jam terakhir dan 48 jam ke depan (mm/jam). Batas BMKG: lebat 10–20, sangat lebat lebih dari 20 mm/jam.</p>
+<svg id="c1"></svg>
+<h2 style="font-size:17px;margin-top:18px">Debit sungai terdekat</h2>
+<p class="note">Model GloFAS (m³/detik), 30 hari lalu sampai 7 hari ke depan. Garis putus-putus = debit normal.</p>
+<svg id="c2"></svg>
+</section>
 </div>
-<footer class="w">Data: <a href="https://open-meteo.com">Open-Meteo</a> (cuaca &amp; GloFAS) dan <a href="https://poskobanjir.dsdadki.web.id">DSDA DKI Jakarta</a> (pintu air). Ini perkiraan model, bukan peringatan resmi. Untuk peringatan resmi cek <a href="https://www.bmkg.go.id">BMKG</a> dan BPBD setempat. Diperbarui otomatis tiap 15 menit. <span id="upd"></span> -Elix</footer>
+<footer class="w">Data: <a href="https://poskobanjir.dsdadki.web.id">DSDA DKI Jakarta</a> (tinggi muka air, riwayat dicatat tiap 30 menit) dan <a href="https://open-meteo.com">Open-Meteo</a> (hujan &amp; GloFAS). Bukan peringatan resmi; cek juga <a href="https://www.bmkg.go.id">BMKG</a> dan BPBD. Diperbarui otomatis tiap 15 menit. <span id="upd"></span> -Elix</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let here=null,timer=null,last=null;
+const JKT={lat:-6.2075,lon:106.8495,name:'Jakarta (P.A. Manggarai)'};
+const LV=[['Normal','#1d7a55'],['Waspada','#b8920c'],['Siaga','#d9661a'],['Bahaya','#b3123f']];
+let here=null,PA=[],sel=null,MAP=null,LAY=null,last=null;
 try{here=JSON.parse(localStorage.getItem('pbLoc'))}catch(e){}
 
-function setLoc(l){here=l;try{localStorage.setItem('pbLoc',JSON.stringify(l))}catch(e){};$('res').innerHTML='';load();if(PA.length){paSel=null;sortPA();drawPA()}}
+function lvlOf(s){const m=/Siaga\s*(\d)/.exec(s||'');return m?Math.max(0,4-+m[1]):0}
+const col=p=>LV[p.lv][1];
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':00';
+function dist(a,b){const r=Math.PI/180;return 12742*Math.asin(Math.sqrt(Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2))}
 
+/* ---------- lokasi ---------- */
+function setLoc(l){here=l;try{localStorage.setItem('pbLoc',JSON.stringify(l))}catch(e){}
+  $('res').innerHTML='';sel=null;MAP&&(MAP._fit=0);render();loadWx()}
+function clearLoc(){here=null;try{localStorage.removeItem('pbLoc')}catch(e){};sel=null;MAP&&(MAP._fit=0);render();loadWx()}
 function gps(){
-  $('err').textContent='';$('loc').textContent='Meminta izin lokasi…';
-  if(!navigator.geolocation){$('err').textContent='Browser ini tidak memberi lokasi. Ketik nama daerah saja.';return}
-  navigator.geolocation.getCurrentPosition(async p=>{
-    const l={lat:p.coords.latitude,lon:p.coords.longitude,name:'Lokasi saya (GPS)'};
-    setLoc(l);
-  },e=>{$('err').textContent='Lokasi tidak didapat ('+e.message+'). Ketik nama daerah saja.';if(!here)$('loc').textContent='Belum ada lokasi.'},{enableHighAccuracy:true,timeout:15000});
-}
-
-async function cari(){
-  const q=$('q').value.trim();if(!q)return;
   $('err').textContent='';
+  if(!navigator.geolocation){$('err').textContent='Browser ini tidak memberi lokasi. Ketik nama daerah saja.';return}
+  $('loc').textContent='Meminta izin lokasi…';
+  navigator.geolocation.getCurrentPosition(p=>setLoc({lat:p.coords.latitude,lon:p.coords.longitude,name:'Lokasi saya (GPS)'}),
+    e=>{$('err').textContent='Lokasi tidak didapat ('+e.message+'). Ketik nama daerah saja.';render()},{enableHighAccuracy:true,timeout:15000});
+}
+async function cari(){
+  const q=$('q').value.trim();if(!q)return;$('err').textContent='';
   try{
-    const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=id&name='+encodeURIComponent(q));
-    const j=await r.json();
+    const j=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=id&name='+encodeURIComponent(q)).then(r=>r.json());
     if(!j.results){$('res').innerHTML='';$('err').textContent='Daerah tidak ditemukan.';return}
-    $('res').innerHTML=j.results.map((x,i)=>'<button data-i="'+i+'">'+esc([x.name,x.admin2,x.admin1,x.country].filter(Boolean).join(', '))+'</button>').join('');
+    $('res').innerHTML=j.results.map((x,i)=>'<button data-i="'+i+'">'+esc([x.name,x.admin2,x.admin1].filter(Boolean).join(', '))+'</button>').join('');
     $('res').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const x=j.results[i];setLoc({lat:x.latitude,lon:x.longitude,name:[x.name,x.admin2,x.admin1].filter(Boolean).join(', ')})};
-  }catch(e){blocked()}
+  }catch(e){$('err').textContent='Gagal mencari daerah. Cek koneksi internet.'}
 }
 
-function lvl(maxR,ratio){
-  if(maxR>=20||ratio>=3)return['#b3123f','Waspada tinggi','Hujan sangat lebat atau debit sungai jauh di atas normal.'];
-  if(maxR>=10||ratio>=2)return['#d9661a','Siaga','Hujan lebat atau debit sungai naik dua kali normal.'];
-  if(maxR>=5||ratio>=1.3)return['#b8920c','Perhatikan','Hujan sedang atau debit sungai di atas normal.'];
-  return['#1d7a55','Aman','Tidak ada hujan lebat dan debit sungai normal.'];
-}
-
-async function load(){
-  if(!here)return;
-  const {lat,lon}=here;
-  $('loc').textContent=here.name+' · '+lat.toFixed(3)+', '+lon.toFixed(3);
-  try{
-    const [w,f]=await Promise.all([
-      fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=precipitation,precipitation_probability&daily=precipitation_sum&past_days=1&forecast_days=3&timezone=auto').then(r=>r.json()),
-      fetch('https://flood-api.open-meteo.com/v1/flood?latitude='+lat+'&longitude='+lon+'&daily=river_discharge,river_discharge_median&past_days=30&forecast_days=7').then(r=>r.json()).catch(()=>null)
-    ]);
-    last={w,f};draw();
-    $('upd').textContent='Terakhir: '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.';
-  }catch(e){blocked()}
-}
-function blocked(){
-  $('err').innerHTML='Data tidak bisa diambil. Biasanya karena file ini dibuka di pratinjau (aplikasi Claude, Files/Quick Look di HP, atau pratinjau email), yang memblokir internet dan GPS. Unduh file ini ke laptop, lalu buka dengan Chrome atau Safari (klik kanan &gt; Open With &gt; Chrome).';
-  $('st').style.background='#5a6b74';$('st').innerHTML='<div class="w"><b>Belum tersambung ke sumber data</b><span>Buka file ini langsung di Chrome atau Safari.</span></div>';
-}
-
-function draw(){
-  if(!last)return;
-  const {w,f}=last,h=w.hourly,nowI=h.time.findIndex(t=>new Date(t+':00')>new Date())-1;
-  const s=Math.max(0,nowI-24),e=Math.min(h.time.length,nowI+49);
-  const T=h.time.slice(s,e),P=h.precipitation.slice(s,e),now=nowI-s;
-  const past24=P.slice(0,now+1).reduce((a,b)=>a+(b||0),0);
-  const next24=P.slice(now+1,now+25).reduce((a,b)=>a+(b||0),0);
-  const maxNext=Math.max(0,...P.slice(now,now+25).map(v=>v||0));
-  let ratio=0,qNow=null,qMed=null,qMax7=null,FT=[],FQ=[],FM=[];
-  if(f&&f.daily){FT=f.daily.time;FQ=f.daily.river_discharge;FM=f.daily.river_discharge_median;
-    const today=new Date();const ds=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
-    let ti=FT.indexOf(ds);if(ti<0)ti=30;qNow=FQ[ti];qMed=FM[ti];
-    qMax7=Math.max(...FQ.slice(ti).filter(v=>v!=null));
-    const r=FQ.slice(ti).map((v,i)=>v&&FM[ti+i]?v/FM[ti+i]:0);ratio=Math.max(0,...r);}
-  const [c,t,d]=lvl(maxNext,ratio);
-  $('st').style.background=c;$('st').innerHTML='<div class="w"><b>'+esc(t)+'</b><span>'+esc(d)+'</span></div>';
-  $('ttl').textContent=t==='Aman'?'Belum ada tanda banjir di lokasi ini':'Status '+t.toLowerCase()+' untuk lokasi ini';
-  const fig=[['Hujan 24 jam terakhir',past24.toFixed(1)+' mm'],['Hujan 24 jam ke depan',next24.toFixed(1)+' mm'],['Intensitas tertinggi',maxNext.toFixed(1)+' mm/jam'],
-    ['Debit sungai hari ini',qNow!=null?qNow.toFixed(0)+' m³/s':'–'],['Dibanding normal',qNow&&qMed?(qNow/qMed*100).toFixed(0)+'%':'–']];
-  $('figs').innerHTML=fig.map(x=>'<div><small>'+x[0]+'</small><strong>'+esc(x[1])+'</strong></div>').join('');
-  bars($('c1'),T,P,now);
-  line($('c2'),FT,FQ,FM);
-}
-
-function bars(svg,T,P,now){
-  const W=svg.clientWidth||600,H=260,l=34,b=24,top=10,n=P.length,mx=Math.max(10,...P.map(v=>v||0))*1.1;
-  const y=v=>H-b-(v/mx)*(H-b-top),bw=(W-l)/n;let o='';
-  [0,5,10,20].filter(v=>v<mx).forEach(v=>{o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>'});
-  P.forEach((v,i)=>{v=v||0;const fc=v>=20?'#b3123f':v>=10?'#d9661a':'var(--rain)';o+='<rect x="'+(l+i*bw+0.5)+'" y="'+y(v)+'" width="'+Math.max(1,bw-1)+'" height="'+(H-b-y(v))+'" fill="'+fc+'" opacity="'+(i>now?0.55:1)+'"/>'});
-  const step=Math.ceil(n/(W/70));
-  T.forEach((t,i)=>{if(i%step)return;const hh=t.slice(11,13);o+='<text x="'+(l+i*bw)+'" y="'+(H-6)+'">'+(hh==='00'?t.slice(8,10)+'/'+t.slice(5,7):hh+':00')+'</text>'});
-  o+='<line x1="'+(l+(now+0.5)*bw)+'" x2="'+(l+(now+0.5)*bw)+'" y1="'+top+'" y2="'+(H-b)+'" stroke="var(--acc)" stroke-width="2"/><text x="'+(l+(now+0.5)*bw+4)+'" y="'+(top+10)+'" style="fill:var(--acc)">sekarang</text>';
-  svg.innerHTML=o;
-}
-
-function line(svg,T,Q,M){
-  if(!T.length||Q.every(v=>v==null)){svg.innerHTML='<text x="10" y="30">Tidak ada data sungai untuk titik ini.</text>';return}
-  const W=svg.clientWidth||600,H=260,l=44,b=24,top=10,n=T.length;
-  const mx=Math.max(...Q.concat(M).filter(v=>v!=null))*1.1||1;
-  const x=i=>l+i*(W-l-8)/(n-1),y=v=>H-b-(v/mx)*(H-b-top);
-  const path=A=>A.map((v,i)=>v==null?'':(i&&A[i-1]!=null?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join('');
-  let o='';for(let k=0;k<=4;k++){const v=mx/1.1*k/4;o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(v<10?1:0)+'</text>'}
-  const today=new Date(),ds=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
-  let ti=T.indexOf(ds);if(ti<0)ti=30;
-  o+='<path d="'+path(M)+'" fill="none" stroke="var(--mute)" stroke-dasharray="5 4" stroke-width="1.5"/>';
-  o+='<path d="'+path(Q)+'" fill="none" stroke="var(--riv)" stroke-width="2.5"/>';
-  o+='<line x1="'+x(ti)+'" x2="'+x(ti)+'" y1="'+top+'" y2="'+(H-b)+'" stroke="var(--acc)" stroke-width="2"/><text x="'+(x(ti)+4)+'" y="'+(top+10)+'" style="fill:var(--acc)">hari ini</text>';
-  const step=Math.ceil(n/(W/60));T.forEach((t,i)=>{if(i%step)return;o+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+t.slice(8,10)+'/'+t.slice(5,7)+'</text>'});
-  svg.innerHTML=o;
-}
-
-
-const PC={'Normal':'#1d7a55','Siaga 4':'#1d7a55','Siaga 3':'#b8920c','Siaga 2':'#d9661a','Siaga 1':'#b3123f'};
-let PA=[],paSel=null;
-function stCol(t){for(const k in PC)if(t.indexOf(k)>=0)return PC[k];return '#5a6b74'}
+/* ---------- pintu air ---------- */
 async function loadPA(){
   let hist={};
   try{const h=await fetch('data/tma.json?'+Date.now()).then(r=>r.ok?r.json():null);if(h&&h.stasiun)hist=h.stasiun}catch(e){}
   try{
     const t=await fetch('https://poskobanjir.dsdadki.web.id/xmldata.xml').then(r=>r.text());
     const d=new DOMParser().parseFromString(t,'text/xml');
-    const g=(e,n)=>(e.getElementsByTagName(n)[0]||{}).textContent||'';
     PA=[...d.getElementsByTagName('SP_GET_LAST_STATUS_PINTU_AIR')].map(e=>{
-      const id=g(e,'ID_PINTU_AIR'),tg=g(e,'TANGGAL').slice(0,16),v=+g(e,'TINGGI_AIR')/10;
-      const h={};for(const[k,x]of Object.entries((hist[id]||{}).h||{}))h[k]=x/10;if(tg&&!isNaN(v))h[tg]=v;
-      return{id,nama:g(e,'NAMA_PINTU_AIR'),sungai:g(e,'LOKASI'),urut:+g(e,'SORT_NUMBER'),v,tg,prev:+g(e,'TINGGI_AIR_SEBELUMNYA')/10,lat:+g(e,'LATITUDE'),lon:+g(e,'LONGITUDE'),
-        status:g(e,'STATUS_SIAGA').replace('Status :','').trim(),siaga:[+g(e,'SIAGA1')/10,+g(e,'SIAGA2')/10,+g(e,'SIAGA3')/10],h};
-    }).sort((a,b)=>a.urut-b.urut);
-    sortPA();
-    const n=Object.keys(hist).length;
-    $('paNote').textContent='Data DSDA DKI Jakarta, '+PA.length+' pintu air. '+(n?'Ketuk satu pintu air untuk grafik per jam 48 jam terakhir.':'Riwayat per jam sedang mulai dicatat; grafik 48 jam akan terisi bertahap.');
-    drawPA();
-  }catch(e){$('pa').textContent='Data pintu air DSDA tidak bisa diambil saat ini.'}
+      const g=n=>(e.getElementsByTagName(n)[0]||{}).textContent||'';
+      const id=g('ID_PINTU_AIR'),tg=g('TANGGAL').slice(0,16),v=+g('TINGGI_AIR')/10;
+      const h={};for(const[k,x]of Object.entries((hist[id]||{}).h||{}))h[k]=x/10;
+      if(tg&&!isNaN(v))h[tg.slice(0,13)+':00']=v;
+      const st=g('STATUS_SIAGA').replace('Status :','').trim();
+      return{id,nama:g('NAMA_PINTU_AIR'),sungai:g('LOKASI'),urut:+g('SORT_NUMBER'),v,tg,prev:+g('TINGGI_AIR_SEBELUMNYA')/10,
+        st,lv:lvlOf(st),lat:+g('LATITUDE'),lon:+g('LONGITUDE'),siaga:[+g('SIAGA3')/10,+g('SIAGA2')/10,+g('SIAGA1')/10],h};
+    });
+    $('upd').textContent='Terakhir: '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' WIB.';
+    render();
+  }catch(e){$('pa').textContent='Data DSDA tidak bisa diambil saat ini. Coba Perbarui sebentar lagi.'}
 }
-function sortPA(){if(!here)return;const R=6371,rad=Math.PI/180;PA.forEach(p=>{p.km=p.lat?2*R*Math.asin(Math.sqrt(Math.sin((p.lat-here.lat)*rad/2)**2+Math.cos(here.lat*rad)*Math.cos(p.lat*rad)*Math.sin((p.lon-here.lon)*rad/2)**2)):null});PA.sort((a,b)=>(a.km??1e9)-(b.km??1e9))}
-let MAP=null,LAY=null;
-function drawMap(){
-  if(typeof L==='undefined'){setTimeout(drawMap,500);return}
-  if(!MAP){MAP=L.map('map',{scrollWheelZoom:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(MAP);LAY=L.layerGroup().addTo(MAP)}
-  LAY.clearLayers();const pts=[];
-  PA.forEach((p,i)=>{if(!p.lat)return;pts.push([p.lat,p.lon]);
-    const m=L.circleMarker([p.lat,p.lon],{radius:/Siaga [12]/.test(p.status)?10:7,color:'#fff',weight:2,fillColor:stCol(p.status),fillOpacity:1}).addTo(LAY);
-    const d=document.createElement('div');d.textContent=p.nama+' · '+Math.round(p.v)+' cm · '+(p.status||'-');m.bindTooltip(d);
-    m.on('click',()=>{paSel=i;drawDet();$('paDet').scrollIntoView({behavior:'smooth',block:'nearest'})})});
-  if(here){L.circleMarker([here.lat,here.lon],{radius:6,color:'#d6127e',weight:3,fillOpacity:0}).addTo(LAY).bindTooltip('Lokasi saya');pts.push([here.lat,here.lon])}
-  if(pts.length&&!MAP._fit){MAP.fitBounds(pts,{padding:[20,20],maxZoom:12});MAP._fit=1}
+
+function render(){
+  if(!PA.length)return;
+  PA.forEach(p=>p.km=here&&p.lat?dist(here,p):null);
+  const near=here&&Math.min(...PA.map(p=>p.km??1e9))<60;
+  const list=PA.slice().sort(near?(a,b)=>(a.km??1e9)-(b.km??1e9):(a,b)=>a.urut-b.urut);
+  // ringkasan
+  const n=[0,0,0,0];PA.forEach(p=>n[p.lv]++);
+  $('sum').innerHTML=LV.map((l,i)=>'<div style="background:'+l[1]+'"><strong>'+n[i]+'</strong><small>'+l[0]+'</small></div>').join('');
+  // judul
+  $('stop').hidden=!here;
+  if(!here){$('ttl').textContent='Tinggi muka air pintu air Jakarta';$('loc').textContent='Data DSDA DKI Jakarta, '+PA.length+' lokasi pengamatan. '+(n[3]?n[3]+' berstatus Bahaya. ':'')+(n[2]?n[2]+' berstatus Siaga.':'');$('paH').textContent='Semua lokasi pengamatan'}
+  else if(near){const p=list[0];$('ttl').textContent='Pintu air terdekat: '+p.nama;$('loc').textContent=here.name+' · '+p.km.toFixed(1)+' km dari '+p.nama+' ('+LV[p.lv][0]+', '+Math.round(p.v)+' cm)';$('paH').textContent='Lokasi pengamatan, dari yang terdekat'}
+  else{const m=Math.min(...PA.map(p=>p.km??1e9));$('ttl').textContent='Tinggi muka air pintu air Jakarta';$('loc').textContent=here.name+' berjarak '+Math.round(m)+' km dari pintu air DSDA terdekat, jadi daftar memakai urutan DSDA. Grafik hujan di bawah sudah memakai lokasimu.';$('paH').textContent='Semua lokasi pengamatan'}
+  // daftar
+  $('pa').innerHTML=list.map(p=>{
+    const dd=Math.round((p.v-p.prev)*10)/10,cls=dd>0?'up':dd<0?'dn':'';
+    return '<button class="pa'+(sel===p.id?' on':'')+'" data-id="'+esc(p.id)+'"><span class="no">'+esc(p.urut)+'</span><span><b>'+esc(p.nama)+'</b><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+'</span><small>'+esc(p.sungai)+' · '+esc(p.tg.slice(11))+(p.km!=null&&near?' · '+p.km.toFixed(1)+' km':'')+'</small></span>'+spark(p)+'<span class="v">'+Math.round(p.v)+' cm</span><span class="d '+cls+'">'+(isNaN(dd)?'–':(dd>0?'▲ ':dd<0?'▼ ':'= ')+Math.abs(dd))+'</span></button>'}).join('');
+  if(near&&!sel)sel=list[0].id;
+  drawMap(list,near);drawDet();
 }
-function hrs(h){const now=new Date(),out=[];for(let i=47;i>=0;i--){const d=new Date(now-i*3600e3);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'T'+String(d.getHours()).padStart(2,'0')+':00';out.push([k,h[k]??null])}return out}
-function spark(p){const H=hrs(p.h),vals=H.map(x=>x[1]).filter(v=>v!=null);if(vals.length<2)return'<span class="nos">Riwayat sedang dicatat</span>';
-  const mn=Math.min(...vals),mx=Math.max(...vals,mn+1);let dd='';H.forEach((x,i)=>{if(x[1]==null)return;dd+=(dd&&H[i-1]&&H[i-1][1]!=null?'L':'M')+(i/47*100).toFixed(1)+','+(36-(x[1]-mn)/(mx-mn)*32).toFixed(1)});
-  return'<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="'+dd+'" fill="none" stroke="'+stCol(p.status)+'" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'}
-function drawPA(){
-  let o='',last='';
-  PA.forEach((p,i)=>{const dd=Math.round((p.v-p.prev)*10)/10,dv=isNaN(dd)?'':(dd>0?'▲ ':dd<0?'▼ ':'= ')+Math.abs(dd)+' cm'+(p.km!=null?' · '+p.km.toFixed(1)+' km':'');
-    o+='<button class="pa" data-i="'+i+'"><span><b>'+esc(p.nama)+'</b><span class="tag" style="background:'+stCol(p.status)+'">'+esc(p.status||'–')+'</span> <small>'+esc(p.sungai)+' · '+esc(p.tg.slice(11))+' WIB</small></span>'+spark(p)+'<span class="v">'+esc(Math.round(p.v))+' cm<small>'+esc(dv)+'</small></span></button>'});
-  $('pa').innerHTML=o;
-  drawMap();
-  $('pa').onclick=e=>{const b=e.target.closest('.pa');if(!b)return;paSel=+b.dataset.i;drawDet();$('paDet').scrollIntoView({behavior:'smooth',block:'nearest'})};
-  drawDet();
+
+function hrs(h){const now=Date.now(),o=[];for(let i=47;i>=0;i--){const k=key(new Date(now-i*3600e3));o.push([k,h[k]??null])}return o}
+function spark(p){
+  const H=hrs(p.h),vs=H.map(x=>x[1]).filter(v=>v!=null);
+  if(vs.length<2)return'<span class="nos">Riwayat sedang dicatat</span>';
+  const mn=Math.min(...vs),mx=Math.max(...vs,mn+1);let d='';
+  H.forEach((x,i)=>{if(x[1]==null)return;d+=(d&&H[i-1][1]!=null?'L':'M')+(i/47*100).toFixed(1)+','+(36-(x[1]-mn)/(mx-mn)*32).toFixed(1)});
+  return'<svg viewBox="0 0 100 40" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="'+col(p)+'" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
 }
+
+function drawMap(list,near){
+  if(typeof L==='undefined'){setTimeout(()=>drawMap(list,near),400);return}
+  if(!MAP){MAP=L.map('map',{scrollWheelZoom:false,tap:true});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(MAP);LAY=L.layerGroup().addTo(MAP)}
+  LAY.clearLayers();
+  list.forEach(p=>{if(!p.lat)return;
+    const txt=Math.round(p.v),w=Math.max(30,String(txt).length*8+14),big=p.lv>=2||sel===p.id;
+    const ic=L.divIcon({className:'',html:'<div class="mk" style="background:'+col(p)+';width:'+w+'px;height:'+(big?28:24)+'px;'+(sel===p.id?'outline:3px solid #d6127e;':'')+'">'+txt+'</div>',iconSize:[w,big?28:24],iconAnchor:[w/2,(big?28:24)/2]});
+    const m=L.marker([p.lat,p.lon],{icon:ic,zIndexOffset:p.lv*100+(sel===p.id?1000:0),title:p.nama}).addTo(LAY);
+    const tt=document.createElement('div');tt.textContent=p.nama+' · '+p.sungai+' · '+LV[p.lv][0];m.bindTooltip(tt,{direction:'top',offset:[0,-12]});
+    m.on('click',()=>pick(p.id,false))});
+  if(here){L.marker([here.lat,here.lon],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:2000}).addTo(LAY).bindTooltip('Lokasi saya')}
+  if(!MAP._fit){
+    const pts=(near?list.slice(0,6):PA).filter(p=>p.lat).map(p=>[p.lat,p.lon]);
+    if(near)pts.push([here.lat,here.lon]);
+    MAP.fitBounds(pts,{padding:[24,24],maxZoom:14});MAP._fit=1}
+}
+
+function pick(id,fromList){sel=id;render();
+  if(fromList){const p=PA.find(x=>x.id===id);p&&p.lat&&MAP&&MAP.panTo([p.lat,p.lon])}
+  $('det').scrollIntoView({behavior:'smooth',block:'nearest'})}
+
 function drawDet(){
-  const p=PA[paSel];if(!p){$('paDet').innerHTML='';return}
-  $('paDet').innerHTML='<h2 style="font-size:18px;margin-top:8px">'+esc(p.nama)+' · '+esc(p.sungai)+'</h2><p class="note">Garis putus-putus: batas Siaga 3, 2, 1 ('+p.siaga.slice().reverse().map(esc).join(' / ')+' cm).</p><svg id="paC"></svg>';
-  const svg=$('paC'),W=svg.clientWidth||600,Hh=240,l=44,b=24,top=10,H=hrs(p.h);
-  const vals=H.map(x=>x[1]).filter(v=>v!=null);
-  const sg=p.siaga.filter(v=>v>0);if(!vals.length)vals.push(p.v);const mx=Math.max(...vals,...sg.filter(v=>v<Math.max(...vals,1)*2.5))*1.08||1;const mn=Math.min(0,...vals,...p.siaga)*1.08;
-  const x=i=>l+i*(W-l-8)/47,y=v=>Hh-b-(v-mn)/(mx-mn)*(Hh-b-top);let o='';
-  for(let k=0;k<=4;k++){const v=mx/1.08*k/4;o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(0)+'</text>'}
-  [[p.siaga[2],'#b8920c'],[p.siaga[1],'#d9661a'],[p.siaga[0],'#b3123f']].forEach(([v,c])=>{if(v>0&&v<mx)o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+c+'" stroke-dasharray="5 4"/>'});
-  let dd='';H.forEach((h,i)=>{if(h[1]==null)return;dd+=(dd&&H[i-1][1]!=null?'L':'M')+x(i).toFixed(1)+','+y(h[1]).toFixed(1)});
-  o+='<path d="'+dd+'" fill="none" stroke="var(--rain)" stroke-width="2.5"/>';
-  H.forEach((h,i)=>{if(h[1]!=null)o+='<circle cx="'+x(i)+'" cy="'+y(h[1])+'" r="2.5" fill="var(--rain)"><title>'+esc(h[0].slice(5).replace('T',' '))+': '+esc(h[1])+' cm</title></circle>'});
+  const p=PA.find(x=>x.id===sel);if(!p){$('det').innerHTML='';return}
+  $('det').innerHTML='<div class="dh"><b>'+esc(p.nama)+'</b><span class="big" style="color:'+col(p)+'">'+Math.round(p.v)+' cm</span><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+' ('+esc(p.st)+')</span><small class="note">'+esc(p.sungai)+' · '+esc(p.tg.replace('T',' '))+' WIB</small></div>'+
+    '<p class="note">Garis putus-putus: batas Waspada '+Math.round(p.siaga[0])+', Siaga '+Math.round(p.siaga[1])+', Bahaya '+Math.round(p.siaga[2])+' cm.</p><svg id="paC"></svg>';
+  const svg=$('paC'),W=svg.clientWidth||600,Hh=250,l=44,b=24,t=12,H=hrs(p.h),vs=H.map(x=>x[1]).filter(v=>v!=null);
+  if(!vs.length)vs.push(p.v);
+  const lo=Math.min(...vs),hi=Math.max(...vs);
+  const near=p.siaga.filter(v=>v>lo-(hi-lo+50)&&v<hi+(hi-lo+50)*1.5);
+  let mx=Math.max(hi,...near),mn=Math.min(lo,...near);const pd=(mx-mn||20)*.12;mx+=pd;mn-=pd;
+  const x=i=>l+i*(W-l-8)/47,y=v=>Hh-b-(v-mn)/(mx-mn)*(Hh-b-t);let o='';
+  for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+Math.round(v)+'</text>'}
+  p.siaga.forEach((v,i)=>{if(v>mn&&v<mx)o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+LV[i+1][1]+'" stroke-dasharray="6 4" stroke-width="1.5"/><text x="'+(W-4)+'" y="'+(y(v)-4)+'" text-anchor="end" style="fill:'+LV[i+1][1]+'">'+LV[i+1][0]+'</text>'});
+  let d='';H.forEach((h,i)=>{if(h[1]==null)return;d+=(d&&H[i-1][1]!=null?'L':'M')+x(i).toFixed(1)+','+y(h[1]).toFixed(1)});
+  o+='<path d="'+d+'" fill="none" stroke="var(--rain)" stroke-width="2.5"/>';
+  H.forEach((h,i)=>{if(h[1]!=null)o+='<circle cx="'+x(i)+'" cy="'+y(h[1])+'" r="3" fill="var(--rain)"><title>'+esc(h[0].slice(8,10)+'/'+h[0].slice(5,7)+' '+h[0].slice(11))+': '+esc(Math.round(h[1]))+' cm</title></circle>'});
   H.forEach((h,i)=>{if(i%6)return;o+='<text x="'+x(i)+'" y="'+(Hh-6)+'" text-anchor="middle">'+(h[0].slice(11,13)==='00'?h[0].slice(8,10)+'/'+h[0].slice(5,7):h[0].slice(11,16))+'</text>'});
+  if(vs.length<3)o+='<text x="'+(l+10)+'" y="'+(t+14)+'">Riwayat dicatat sejak 17 Des 2026 dini hari, grafik terisi bertahap.</text>';
   svg.innerHTML=o;
 }
 
-$('gps').onclick=gps;$('cari').onclick=cari;$('ref').onclick=()=>{load();loadPA()};
+/* ---------- hujan & sungai (Open-Meteo) ---------- */
+async function loadWx(){
+  const L0=here||JKT;$('cH').textContent='Hujan dan sungai di '+L0.name;
+  try{
+    const [w,f]=await Promise.all([
+      fetch('https://api.open-meteo.com/v1/forecast?latitude='+L0.lat+'&longitude='+L0.lon+'&hourly=precipitation&past_days=1&forecast_days=3&timezone=auto').then(r=>r.json()),
+      fetch('https://flood-api.open-meteo.com/v1/flood?latitude='+L0.lat+'&longitude='+L0.lon+'&daily=river_discharge,river_discharge_median&past_days=30&forecast_days=7').then(r=>r.json()).catch(()=>null)]);
+    last={w,f};drawWx();
+  }catch(e){$('figs').textContent='Data hujan tidak bisa diambil saat ini.'}
+}
+function drawWx(){
+  if(!last)return;const{w,f}=last,h=w.hourly;
+  const nowI=Math.max(0,h.time.findIndex(t=>new Date(t+':00')>new Date())-1);
+  const s=Math.max(0,nowI-24),e=Math.min(h.time.length,nowI+49),T=h.time.slice(s,e),P=h.precipitation.slice(s,e),now=nowI-s;
+  const sum=a=>a.reduce((x,y)=>x+(y||0),0),p24=sum(P.slice(0,now+1)),n24=sum(P.slice(now+1,now+25)),mx=Math.max(0,...P.slice(now,now+25).map(v=>v||0));
+  let q=null,md=null,FT=[],FQ=[],FM=[],ti=30;
+  if(f&&f.daily){FT=f.daily.time;FQ=f.daily.river_discharge;FM=f.daily.river_discharge_median;const k=key(new Date()).slice(0,10);ti=FT.indexOf(k);if(ti<0)ti=30;q=FQ[ti];md=FM[ti]}
+  const fig=[['Hujan 24 jam terakhir',p24.toFixed(1)+' mm'],['Hujan 24 jam ke depan',n24.toFixed(1)+' mm'],['Intensitas tertinggi',mx.toFixed(1)+' mm/jam'],['Debit sungai hari ini',q!=null?Math.round(q)+' m³/s':'–'],['Dibanding normal',q&&md?Math.round(q/md*100)+'%':'–']];
+  $('figs').innerHTML=fig.map(x=>'<div><small>'+x[0]+'</small><strong>'+esc(x[1])+'</strong></div>').join('');
+  bars($('c1'),T,P,now);line($('c2'),FT,FQ,FM,ti);
+}
+function bars(svg,T,P,now){
+  const W=svg.clientWidth||600,H=240,l=34,b=24,t=10,n=P.length,mx=Math.max(10,...P.map(v=>v||0))*1.1,y=v=>H-b-(v/mx)*(H-b-t),bw=(W-l)/n;let o='';
+  [0,5,10,20].filter(v=>v<mx).forEach(v=>{o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>'});
+  P.forEach((v,i)=>{v=v||0;o+='<rect x="'+(l+i*bw+.5)+'" y="'+y(v)+'" width="'+Math.max(1,bw-1)+'" height="'+(H-b-y(v))+'" fill="'+(v>=20?'#b3123f':v>=10?'#d9661a':'var(--rain)')+'" opacity="'+(i>now?.55:1)+'"/>'});
+  const st=Math.ceil(n/(W/70));T.forEach((tt,i)=>{if(i%st)return;const hh=tt.slice(11,13);o+='<text x="'+(l+i*bw)+'" y="'+(H-6)+'">'+(hh==='00'?tt.slice(8,10)+'/'+tt.slice(5,7):hh+':00')+'</text>'});
+  const xn=l+(now+.5)*bw;o+='<line x1="'+xn+'" x2="'+xn+'" y1="'+t+'" y2="'+(H-b)+'" stroke="var(--acc)" stroke-width="2"/><text x="'+(xn+4)+'" y="'+(t+10)+'" style="fill:var(--acc)">sekarang</text>';
+  svg.innerHTML=o;
+}
+function line(svg,T,Q,M,ti){
+  if(!T.length||Q.every(v=>v==null)){svg.innerHTML='<text x="10" y="30">Tidak ada data sungai untuk titik ini.</text>';return}
+  const W=svg.clientWidth||600,H=240,l=44,b=24,t=10,n=T.length,mx=Math.max(...Q.concat(M).filter(v=>v!=null))*1.1||1;
+  const x=i=>l+i*(W-l-8)/(n-1),y=v=>H-b-(v/mx)*(H-b-t),path=A=>A.map((v,i)=>v==null?'':(i&&A[i-1]!=null?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join('');
+  let o='';for(let k=0;k<=4;k++){const v=mx/1.1*k/4;o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(v<10?1:0)+'</text>'}
+  o+='<path d="'+path(M)+'" fill="none" stroke="var(--mute)" stroke-dasharray="5 4" stroke-width="1.5"/><path d="'+path(Q)+'" fill="none" stroke="var(--riv)" stroke-width="2.5"/>';
+  o+='<line x1="'+x(ti)+'" x2="'+x(ti)+'" y1="'+t+'" y2="'+(H-b)+'" stroke="var(--acc)" stroke-width="2"/><text x="'+(x(ti)+4)+'" y="'+(t+10)+'" style="fill:var(--acc)">hari ini</text>';
+  const st=Math.ceil(n/(W/60));T.forEach((tt,i)=>{if(i%st)return;o+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+tt.slice(8,10)+'/'+tt.slice(5,7)+'</text>'});
+  svg.innerHTML=o;
+}
+
+$('gps').onclick=gps;$('cari').onclick=cari;$('stop').onclick=clearLoc;
 $('q').onkeydown=e=>{if(e.key==='Enter')cari()};
-const ro=new ResizeObserver(draw);ro.observe($('c1'));
-if(here)load();else gps();
-loadPA();
-timer=setInterval(()=>{load();loadPA()},15*60*1000);
+$('ref').onclick=()=>{loadPA();loadWx()};
+$('pa').onclick=e=>{const b=e.target.closest('.pa');if(b)pick(b.dataset.id,true)};
+const ro=new ResizeObserver(()=>{drawWx();drawDet()});ro.observe($('c1'));
+loadPA();loadWx();
+setInterval(()=>{loadPA();loadWx()},15*60*1000);
 }
 </script>
 </body>
