@@ -81,9 +81,9 @@ a{color:var(--rain)}
 <div class="w">
 <section id="pintu-air">
 <h2 id="paH">Semua lokasi pengamatan</h2>
-<p class="note" id="paNote">Ketuk titik di peta atau baris di daftar untuk melihat grafik per jam dan tinggi maksimum 6, 12, 24 atau 48 jam terakhir.</p>
+<p class="note" id="paNote">Ketuk titik di peta atau baris di daftar untuk melihat grafiknya. Angka di daftar adalah data terakhir dari DSDA beserta jamnya.</p>
 <div id="det"></div>
-<div class="hd"><span>No</span><span>Lokasi pengamatan</span><span>48 jam</span><span style="text-align:end">Tinggi (maks 12 jam)</span><span style="text-align:end">Perubahan</span></div>
+<div class="hd"><span>No</span><span>Lokasi pengamatan</span><span>48 jam</span><span style="text-align:end">Tinggi terakhir</span><span style="text-align:end">Perubahan</span></div>
 <div id="pa">Memuat data pintu air…</div>
 </section>
 <section id="cuaca">
@@ -98,7 +98,7 @@ a{color:var(--rain)}
 <svg id="c2"></svg>
 </section>
 </div>
-<footer class="w">Data: <a href="https://poskobanjir.dsdadki.web.id">DSDA DKI Jakarta</a> (tinggi muka air, riwayat dicatat tiap 30 menit) dan <a href="https://open-meteo.com">Open-Meteo</a> (hujan &amp; GloFAS). Bukan peringatan resmi; cek juga <a href="https://www.bmkg.go.id">BMKG</a> dan BPBD. Diperbarui otomatis tiap 15 menit. <span id="upd"></span> -Elix</footer>
+<footer class="w">Data: <a href="https://poskobanjir.dsdadki.web.id">DSDA DKI Jakarta</a> (tinggi muka air, riwayat dicatat tiap 30 menit) dan <a href="https://open-meteo.com">Open-Meteo</a> (hujan &amp; GloFAS). Bukan peringatan resmi; cek juga <a href="https://www.bmkg.go.id">BMKG</a> dan BPBD. Diperbarui otomatis tiap 30 menit. <span id="upd"></span> -Elix</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
@@ -106,7 +106,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const JKT={lat:-6.2075,lon:106.8495,name:'Jakarta (P.A. Manggarai)'};
 const LV=[['Normal','#1d7a55'],['Waspada','#b8920c'],['Siaga','#d9661a'],['Bahaya','#b3123f']];
-let here=null,PA=[],sel=null,MAP=null,LAY=null,last=null;
+let NEXT=0,here=null,PA=[],sel=null,MAP=null,LAY=null,last=null;
 try{here=JSON.parse(localStorage.getItem('pbLoc'))}catch(e){}
 
 function lvlOf(s){const m=/Siaga\s*(\d)/.exec(s||'');return m?Math.max(0,4-+m[1]):0}
@@ -154,7 +154,7 @@ async function loadPA(){
       return{id,nama:g('NAMA_PINTU_AIR'),sungai:g('LOKASI'),urut:+g('SORT_NUMBER'),v,tg,prev:+g('TINGGI_AIR_SEBELUMNYA')/10,
         st,lv:lvlOf(st),lat:+g('LATITUDE'),lon:+g('LONGITUDE'),siaga:[+g('SIAGA3')/10,+g('SIAGA2')/10,+g('SIAGA1')/10],pts};
     });
-    $('upd').textContent='Terakhir: '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' WIB.';
+    NEXT=Date.now()+30*6e4;$('upd').textContent='Diambil pukul '+hm(Date.now())+' WIB, pembaruan berikutnya '+hm(NEXT)+' WIB.';
     render();loadHist();
   }catch(e){$('pa').textContent='Data DSDA tidak bisa diambil saat ini. Coba Perbarui sebentar lagi.'}
 }
@@ -172,10 +172,11 @@ function render(){
   if(!here){$('ttl').textContent='Tinggi muka air pintu air Jakarta';$('loc').textContent='Data DSDA DKI Jakarta, '+PA.length+' lokasi pengamatan. '+(n[3]?n[3]+' berstatus Bahaya. ':'')+(n[2]?n[2]+' berstatus Siaga.':'');$('paH').textContent='Semua lokasi pengamatan'}
   else if(near){const p=list[0];$('ttl').textContent='Pintu air terdekat: '+p.nama;$('loc').textContent=here.name+' · '+p.km.toFixed(1)+' km dari '+p.nama+' ('+LV[p.lv][0]+', '+Math.round(p.v)+' cm)';$('paH').textContent='Lokasi pengamatan, dari yang terdekat'}
   else{const m=Math.min(...PA.map(p=>p.km??1e9));$('ttl').textContent='Tinggi muka air pintu air Jakarta';$('loc').textContent=here.name+' berjarak '+Math.round(m)+' km dari pintu air DSDA terdekat, jadi daftar memakai urutan DSDA. Grafik hujan di bawah sudah memakai lokasimu.';$('paH').textContent='Semua lokasi pengamatan'}
+  {const dt=PA.map(p=>p.tg).sort().pop()||'';$('loc').textContent+=' Data terakhir pukul '+dt.slice(11,16)+' WIB'+(NEXT?', pembaruan berikutnya '+hm(NEXT)+' WIB.':'.')}
   // daftar
   $('pa').innerHTML=list.map(p=>{
     const dd=Math.round((p.v-p.prev)*10)/10,cls=dd>0?'up':dd<0?'dn':'';
-    return '<button class="pa'+(sel===p.id?' on':'')+'" data-id="'+esc(p.id)+'"><span class="no">'+esc(p.urut)+'</span><span><b>'+esc(p.nama)+'</b><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+'</span><small>'+esc(p.sungai)+' · '+esc(p.tg.slice(11))+(p.km!=null&&near?' · '+p.km.toFixed(1)+' km':'')+'</small></span>'+spark(p)+'<span class="v">'+Math.round(p.v)+' cm'+(()=>{const m=maxIn(p,12);return m&&m[1]>p.v?'<small style="display:block;font-weight:600">maks '+Math.round(m[1])+'</small>':''})()+'</span><span class="d '+cls+'">'+(isNaN(dd)?'–':(dd>0?'▲ ':dd<0?'▼ ':'= ')+Math.abs(dd))+'</span></button>'}).join('');
+    return '<button class="pa'+(sel===p.id?' on':'')+'" data-id="'+esc(p.id)+'"><span class="no">'+esc(p.urut)+'</span><span><b>'+esc(p.nama)+'</b><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+'</span><small>'+esc(p.sungai)+' · '+esc(p.tg.slice(11))+(p.km!=null&&near?' · '+p.km.toFixed(1)+' km':'')+'</small></span>'+spark(p)+'<span class="v">'+Math.round(p.v)+' cm'+'<small style="display:block;font-weight:600">'+esc(p.tg.slice(11,16))+' WIB</small>'+'</span><span class="d '+cls+'">'+(isNaN(dd)?'–':(dd>0?'▲ ':dd<0?'▼ ':'= ')+Math.abs(dd))+'</span></button>'}).join('');
   if(near&&!sel)sel=list[0].id;
   drawMap(list,near);drawDet();
 }
@@ -201,7 +202,7 @@ async function loadHist(){
     try{
       const t=await fetch('https://poskobanjir.dsdadki.web.id/Pages/GenerateDataTinggiAir.aspx?IdPintuAir='+encodeURIComponent(p.id)+'&StartDate='+a+'&EndDate='+b).then(r=>r.text());
       const pts=t.split('|')[0].split(';').map(x=>x.split(',')).filter(x=>x.length===2&&x[1]!=='').map(x=>[tsOf(x[0]),+x[1]]).filter(x=>!isNaN(x[0])&&!isNaN(x[1]));
-      if(pts.length){p.pts=pts.sort((x,y)=>x[0]-y[0]);p.live=1}
+      if(pts.length){p.pts=pts.sort((x,y)=>x[0]-y[0]);p.live=1;const L2=p.pts[p.pts.length-1];if(L2[0]>tsOf(p.tg)){const d=new Date(L2[0]);p.prev=p.v;p.v=L2[1];p.tg=key(d).slice(0,11)+pad(d.getHours())+':'+pad(d.getMinutes())}}
     }catch(e){}
   }
   const run=async()=>{while(q.length){await one(q.shift())}};
@@ -237,7 +238,6 @@ function drawDet(){
   const P=win(p,RNG),m=maxIn(p,RNG),lo=P.length?Math.min(...P.map(x=>x[1])):null;
   $('det').innerHTML='<div class="dh"><b>'+esc(p.nama)+'</b><span class="big" style="color:'+col(p)+'">'+Math.round(p.v)+' cm</span><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+(p.st&&p.st!==LV[p.lv][0]?' ('+esc(p.st)+')':'')+'</span><small class="note">'+esc(p.sungai)+' · '+esc(p.tg.replace('T',' '))+' WIB</small></div>'+
     '<div class="ctl" id="rng" style="margin:8px 0">'+[6,12,24,48].map(n=>'<button data-n="'+n+'"'+(n===RNG?' class="p"':'')+' style="min-height:36px">'+n+' jam</button>').join('')+'</div>'+
-    (m?'<p style="margin:0 0 4px"><b>Tertinggi '+RNG+' jam terakhir: '+Math.round(m[1])+' cm</b>, pukul '+hm(m[0])+' WIB tanggal '+dm(m[0])+'. Terendah: '+Math.round(lo)+' cm.</p>':'')+
     '<p class="note">'+(p.live?'Data DSDA per 10 menit.':'Memuat riwayat DSDA…')+' Arahkan kursor atau sentuh grafik untuk melihat angka pastinya. Garis putus-putus: batas Waspada '+Math.round(p.siaga[0])+', Siaga '+Math.round(p.siaga[1])+', Bahaya '+Math.round(p.siaga[2])+' cm.</p><svg id="paC"></svg>';
   $('rng').onclick=e=>{const n=+e.target.dataset.n;if(n){RNG=n;drawDet()}};
   const svg=$('paC'),W=svg.clientWidth||600,Hh=280,l=62,r=14,b=26,t=26;
@@ -260,7 +260,6 @@ function drawDet(){
     const every=Math.max(1,Math.ceil(36/((W-l-r)/RNG)));let lastX=-99;
     P.forEach(q=>{const d=new Date(q[0]);if(d.getMinutes()!==0||d.getHours()%every)return;const xx=x(q[0]),yy=y(q[1]);if(xx-lastX<30)return;lastX=xx;
       o+='<circle cx="'+xx+'" cy="'+yy+'" r="3.5" fill="var(--rain)"/><text x="'+xx+'" y="'+(yy-8)+'" text-anchor="middle" style="fill:var(--ink);font-weight:700;font-size:11px">'+Math.round(q[1])+'</text>'});
-    if(m){const xx=x(m[0]),yy=y(m[1]);o+='<circle cx="'+xx+'" cy="'+yy+'" r="5" fill="#b3123f" stroke="#fff" stroke-width="2"/><text x="'+Math.min(Math.max(xx,l+30),W-r-30)+'" y="'+Math.max(yy-12,t-8)+'" text-anchor="middle" style="fill:#b3123f;font-weight:800;font-size:12px">maks '+Math.round(m[1])+'</text>'}
   }
   o+='<g id="hv" style="display:none;pointer-events:none"><line id="hvL" y1="'+t+'" y2="'+(Hh-b)+'" stroke="#b3123f" stroke-width="1.5"/><circle id="hvC" r="6" fill="var(--ink)" stroke="#fff" stroke-width="2"/><rect id="hvR" rx="5" height="40" fill="var(--ink)"/><text id="hvT" style="fill:var(--bg);font-weight:800;font-size:15px"></text><text id="hvS" style="fill:var(--bg);font-size:11px"></text></g>';
   o+='<rect x="'+l+'" y="'+t+'" width="'+(W-l-r)+'" height="'+(Hh-b-t)+'" fill="transparent" id="hvA" style="cursor:crosshair;touch-action:pan-y"/>';
@@ -321,7 +320,7 @@ $('ref').onclick=()=>{loadPA();loadWx()};
 $('pa').onclick=e=>{const b=e.target.closest('.pa');if(b)pick(b.dataset.id,true)};
 const ro=new ResizeObserver(()=>{drawWx();drawDet()});ro.observe($('c1'));
 loadPA();loadWx();
-setInterval(()=>{loadPA();loadWx()},15*60*1000);
+setInterval(()=>{if(Date.now()>=NEXT){loadPA();loadWx()}},30e3);
 }
 </script>
 </body>
