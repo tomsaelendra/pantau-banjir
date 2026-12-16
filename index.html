@@ -81,9 +81,9 @@ a{color:var(--rain)}
 <div class="w">
 <section id="pintu-air">
 <h2 id="paH">Semua lokasi pengamatan</h2>
-<p class="note" id="paNote">Ketuk titik di peta atau baris di daftar untuk melihat grafik per jam 48 jam terakhir.</p>
+<p class="note" id="paNote">Ketuk titik di peta atau baris di daftar untuk melihat grafik per jam dan tinggi maksimum 6, 12, 24 atau 48 jam terakhir.</p>
 <div id="det"></div>
-<div class="hd"><span>No</span><span>Lokasi pengamatan</span><span>48 jam</span><span style="text-align:end">Tinggi</span><span style="text-align:end">Perubahan</span></div>
+<div class="hd"><span>No</span><span>Lokasi pengamatan</span><span>48 jam</span><span style="text-align:end">Tinggi (maks 12 jam)</span><span style="text-align:end">Perubahan</span></div>
 <div id="pa">Memuat data pintu air…</div>
 </section>
 <section id="cuaca">
@@ -146,11 +146,11 @@ async function loadPA(){
     PA=[...d.getElementsByTagName('SP_GET_LAST_STATUS_PINTU_AIR')].map(e=>{
       const g=n=>(e.getElementsByTagName(n)[0]||{}).textContent||'';
       const id=g('ID_PINTU_AIR'),tg=g('TANGGAL').slice(0,16),v=+g('TINGGI_AIR')/10;
-      const h={};for(const[k,x]of Object.entries((hist[id]||{}).h||{}))h[k]=x/10;
-      if(tg&&!isNaN(v))h[tg.slice(0,13)+':00']=v;
+      const raw=Object.assign({},(hist[id]||{}).h||{});if(tg&&!isNaN(v))raw[tg]=v*10;
+      const pts=Object.entries(raw).map(([k,x])=>[k,x/10]).sort((a,b)=>a[0]<b[0]?-1:1),h={};pts.forEach(([k,x])=>h[k.slice(0,13)+':00']=x);
       const st=g('STATUS_SIAGA').replace('Status :','').trim();
       return{id,nama:g('NAMA_PINTU_AIR'),sungai:g('LOKASI'),urut:+g('SORT_NUMBER'),v,tg,prev:+g('TINGGI_AIR_SEBELUMNYA')/10,
-        st,lv:lvlOf(st),lat:+g('LATITUDE'),lon:+g('LONGITUDE'),siaga:[+g('SIAGA3')/10,+g('SIAGA2')/10,+g('SIAGA1')/10],h};
+        st,lv:lvlOf(st),lat:+g('LATITUDE'),lon:+g('LONGITUDE'),siaga:[+g('SIAGA3')/10,+g('SIAGA2')/10,+g('SIAGA1')/10],h,pts};
     });
     $('upd').textContent='Terakhir: '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' WIB.';
     render();
@@ -173,12 +173,14 @@ function render(){
   // daftar
   $('pa').innerHTML=list.map(p=>{
     const dd=Math.round((p.v-p.prev)*10)/10,cls=dd>0?'up':dd<0?'dn':'';
-    return '<button class="pa'+(sel===p.id?' on':'')+'" data-id="'+esc(p.id)+'"><span class="no">'+esc(p.urut)+'</span><span><b>'+esc(p.nama)+'</b><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+'</span><small>'+esc(p.sungai)+' · '+esc(p.tg.slice(11))+(p.km!=null&&near?' · '+p.km.toFixed(1)+' km':'')+'</small></span>'+spark(p)+'<span class="v">'+Math.round(p.v)+' cm</span><span class="d '+cls+'">'+(isNaN(dd)?'–':(dd>0?'▲ ':dd<0?'▼ ':'= ')+Math.abs(dd))+'</span></button>'}).join('');
+    return '<button class="pa'+(sel===p.id?' on':'')+'" data-id="'+esc(p.id)+'"><span class="no">'+esc(p.urut)+'</span><span><b>'+esc(p.nama)+'</b><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+'</span><small>'+esc(p.sungai)+' · '+esc(p.tg.slice(11))+(p.km!=null&&near?' · '+p.km.toFixed(1)+' km':'')+'</small></span>'+spark(p)+'<span class="v">'+Math.round(p.v)+' cm'+(()=>{const m=maxIn(p,12);return m&&m[1]>p.v?'<small style="display:block;font-weight:600">maks '+Math.round(m[1])+'</small>':''})()+'</span><span class="d '+cls+'">'+(isNaN(dd)?'–':(dd>0?'▲ ':dd<0?'▼ ':'= ')+Math.abs(dd))+'</span></button>'}).join('');
   if(near&&!sel)sel=list[0].id;
   drawMap(list,near);drawDet();
 }
 
-function hrs(h){const now=Date.now(),o=[];for(let i=47;i>=0;i--){const k=key(new Date(now-i*3600e3));o.push([k,h[k]??null])}return o}
+function maxIn(p,hr){const lim=key(new Date(Date.now()-hr*3600e3)).slice(0,13);let b=null;p.pts.forEach(([k,x])=>{if(k.slice(0,13)>=lim&&(!b||x>b[1]))b=[k,x]});return b}
+let RNG=12;
+function hrs(h,n=48){const now=Date.now(),o=[];for(let i=n-1;i>=0;i--){const k=key(new Date(now-i*3600e3));o.push([k,h[k]??null])}return o}
 function spark(p){
   const H=hrs(p.h),vs=H.map(x=>x[1]).filter(v=>v!=null);
   if(vs.length<2)return'<span class="nos">Riwayat sedang dicatat</span>';
@@ -212,19 +214,20 @@ function pick(id,fromList){sel=id;render();
 function drawDet(){
   const p=PA.find(x=>x.id===sel);if(!p){$('det').innerHTML='';return}
   $('det').innerHTML='<div class="dh"><b>'+esc(p.nama)+'</b><span class="big" style="color:'+col(p)+'">'+Math.round(p.v)+' cm</span><span class="tag" style="background:'+col(p)+'">'+esc(LV[p.lv][0])+(p.st&&p.st!==LV[p.lv][0]?' ('+esc(p.st)+')':'')+'</span><small class="note">'+esc(p.sungai)+' · '+esc(p.tg.replace('T',' '))+' WIB</small></div>'+
-    '<p class="note">Garis putus-putus: batas Waspada '+Math.round(p.siaga[0])+', Siaga '+Math.round(p.siaga[1])+', Bahaya '+Math.round(p.siaga[2])+' cm.</p><svg id="paC"></svg>';
-  const svg=$('paC'),W=svg.clientWidth||600,Hh=250,l=44,b=24,t=12,H=hrs(p.h),vs=H.map(x=>x[1]).filter(v=>v!=null);
+    '<div class="ctl" id="rng" style="margin:8px 0">'+[6,12,24,48].map(n=>'<button data-n="'+n+'"'+(n===RNG?' class="p"':'')+' style="min-height:36px">'+n+' jam</button>').join('')+'</div>'+(()=>{const m=maxIn(p,RNG);if(!m)return'';const lim=key(new Date(Date.now()-RNG*3600e3)).slice(0,13),lo=Math.min(...p.pts.filter(([k])=>k.slice(0,13)>=lim).map(x=>x[1]));return'<p style="margin:0 0 4px"><b>Tertinggi '+RNG+' jam terakhir: '+Math.round(m[1])+' cm</b>, pukul '+esc(m[0].slice(11,16))+' WIB tanggal '+esc(m[0].slice(8,10)+'/'+m[0].slice(5,7))+'. Terendah: '+Math.round(lo)+' cm.</p>'})()+'<p class="note">Garis putus-putus: batas Waspada '+Math.round(p.siaga[0])+', Siaga '+Math.round(p.siaga[1])+', Bahaya '+Math.round(p.siaga[2])+' cm.</p><svg id="paC"></svg>';
+  const svg=$('paC'),W=svg.clientWidth||600,Hh=250,l=44,b=24,t=12,H=hrs(p.h,RNG),vs=H.map(x=>x[1]).filter(v=>v!=null);
+  $('rng').onclick=e=>{const n=+e.target.dataset.n;if(n){RNG=n;drawDet()}};
   if(!vs.length)vs.push(p.v);
   const lo=Math.min(...vs),hi=Math.max(...vs);
   const near=p.siaga.filter(v=>v>lo-(hi-lo+50)&&v<hi+(hi-lo+50)*1.5);
   let mx=Math.max(hi,...near),mn=Math.min(lo,...near);const pd=(mx-mn||20)*.12;mx+=pd;mn-=pd;
-  const x=i=>l+i*(W-l-8)/47,y=v=>Hh-b-(v-mn)/(mx-mn)*(Hh-b-t);let o='';
+  const x=i=>l+i*(W-l-8)/(RNG-1),y=v=>Hh-b-(v-mn)/(mx-mn)*(Hh-b-t);let o='';
   for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+Math.round(v)+'</text>'}
   p.siaga.forEach((v,i)=>{if(v>mn&&v<mx)o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+LV[i+1][1]+'" stroke-dasharray="6 4" stroke-width="1.5"/><text x="'+(W-4)+'" y="'+(y(v)-4)+'" text-anchor="end" style="fill:'+LV[i+1][1]+'">'+LV[i+1][0]+'</text>'});
   let d='';H.forEach((h,i)=>{if(h[1]==null)return;d+=(d&&H[i-1][1]!=null?'L':'M')+x(i).toFixed(1)+','+y(h[1]).toFixed(1)});
   o+='<path d="'+d+'" fill="none" stroke="var(--rain)" stroke-width="2.5"/>';
   H.forEach((h,i)=>{if(h[1]!=null)o+='<circle cx="'+x(i)+'" cy="'+y(h[1])+'" r="3" fill="var(--rain)"><title>'+esc(h[0].slice(8,10)+'/'+h[0].slice(5,7)+' '+h[0].slice(11))+': '+esc(Math.round(h[1]))+' cm</title></circle>'});
-  H.forEach((h,i)=>{if(i%6)return;o+='<text x="'+x(i)+'" y="'+(Hh-6)+'" text-anchor="middle">'+(h[0].slice(11,13)==='00'?h[0].slice(8,10)+'/'+h[0].slice(5,7):h[0].slice(11,16))+'</text>'});
+  H.forEach((h,i)=>{if(i%Math.max(1,RNG/8))return;o+='<text x="'+x(i)+'" y="'+(Hh-6)+'" text-anchor="middle">'+(h[0].slice(11,13)==='00'?h[0].slice(8,10)+'/'+h[0].slice(5,7):h[0].slice(11,16))+'</text>'});
   if(vs.length<3)o+='<text x="'+(l+10)+'" y="'+(t+14)+'">Riwayat dicatat sejak 17 Des 2026 dini hari, grafik terisi bertahap.</text>';
   svg.innerHTML=o;
 }
