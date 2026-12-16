@@ -243,7 +243,7 @@ function drawDet(){
   const svg=$('paC'),W=svg.clientWidth||600,Hh=280,l=62,r=14,b=26,t=26;
   const t1=Date.now(),t0=t1-RNG*3600e3,vs=P.map(x=>x[1]);if(!vs.length)vs.push(p.v);
   const lo2=Math.min(...vs),hi=Math.max(...vs);
-  const nr=p.siaga.filter(v=>v>lo2-(hi-lo2+50)&&v<hi+(hi-lo2+50)*1.5);
+  const sp=Math.max(hi-lo2,10),nr=p.siaga.filter(v=>v>lo2-sp*.5-10&&v<hi+sp*.5+10);
   let mx=Math.max(hi,...nr),mn=Math.min(lo2,...nr);const pd=(mx-mn||20)*.12;mx+=pd;mn-=pd;
   const x=tt=>l+(tt-t0)/(t1-t0)*(W-l-r),y=v=>Hh-b-(v-mn)/(mx-mn)*(Hh-b-t);let o='';
   const stp=[1,2,5,10,20,25,50,100,200,250,500].find(z=>(mx-mn)/z<=5)||1000;
