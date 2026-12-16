@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pantau banjir live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6f0f2);--sea:light-dark(#bfe3ee,#16384a);--mute:light-dark(#5a6b74,#9fb3bb);--line:light-dark(#d9dccf,#24404e);--acc:#d6127e;--rain:light-dark(#1f78b4,#5fb4e8);--riv:light-dark(#a8551b,#e0955c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sea);padding:28px 16px 22px}
+.w{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800}
+#loc{color:var(--mute);margin:0 0 14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px}
+button,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px}
+button{cursor:pointer;font-weight:600}
+button.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input{flex:1 1 220px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#res{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#res button{min-height:36px;font-weight:400;font-size:14px}
+.status{padding:20px 16px;color:#fff}
+.status b{font-size:clamp(24px,4vw,36px);line-height:1.1;display:block;font-weight:800}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0;border-bottom:1px solid var(--line)}
+.figs div{padding:16px;border-right:1px solid var(--line)}
+.figs small{display:block;color:var(--mute);font-size:14px}
+.figs strong{font-size:30px;font-weight:800;line-height:1.2}
+section{padding:24px 16px;border-bottom:1px solid var(--line)}
+h2{font-size:22px;margin:0 0 4px}
+.note{color:var(--mute);font-size:14px;margin:0 0 10px}
+svg{width:100%;height:260px;display:block}
+svg text{fill:var(--mute);font-size:12px;font-family:Overpass,sans-serif}
+footer{padding:20px 16px;color:var(--mute);font-size:14px}
+a{color:var(--rain)}
+#err{color:var(--acc);font-weight:600}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1 id="ttl">Pantau banjir di lokasi Tom</h1>
+<p id="loc">Mencari lokasi…</p>
+<div class="ctl">
+<button class="p" id="gps">Pakai lokasi saya</button>
+<input id="q" placeholder="Atau ketik nama daerah, mis. Bekasi" aria-label="Cari daerah">
+<button id="cari">Cari</button>
+<button id="ref">Perbarui</button>
+</div>
+<div id="res"></div>
+<p id="err"></p>
+</div></header>
+<div class="status" id="st"><div class="w"><b>Memuat data…</b><span></span></div></div>
+<div class="w figs" id="figs"></div>
+<div class="w">
+<section><h2>Curah hujan per jam</h2><p class="note">24 jam terakhir dan 48 jam ke depan (mm/jam). Garis merah muda = sekarang. Batas BMKG: lebat 10–20, sangat lebat &gt;20 mm/jam.</p><svg id="c1"></svg></section>
+<section><h2>Debit sungai terdekat</h2><p class="note">Model GloFAS (m³/detik), 30 hari terakhir dan 7 hari ke depan. Garis putus-putus = debit normal (median). Makin jauh di atasnya, makin tinggi risiko luapan.</p><svg id="c2"></svg></section>
+</div>
+<footer class="w">Data: <a href="https://open-meteo.com">Open-Meteo</a> (cuaca &amp; GloFAS). Ini perkiraan model, bukan peringatan resmi. Untuk peringatan resmi cek <a href="https://www.bmkg.go.id">BMKG</a> dan BPBD setempat. Diperbarui otomatis tiap 15 menit. <span id="upd"></span> -Elix</footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let here=null,timer=null,last=null;
+try{here=JSON.parse(localStorage.getItem('pbLoc'))}catch(e){}
+
+function setLoc(l){here=l;try{localStorage.setItem('pbLoc',JSON.stringify(l))}catch(e){};$('res').innerHTML='';load()}
+
+function gps(){
+  $('err').textContent='';$('loc').textContent='Meminta izin lokasi…';
+  if(!navigator.geolocation){$('err').textContent='Browser ini tidak memberi lokasi. Ketik nama daerah saja.';return}
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const l={lat:p.coords.latitude,lon:p.coords.longitude,name:'Lokasi saya (GPS)'};
+    setLoc(l);
+  },e=>{$('err').textContent='Lokasi tidak didapat ('+e.message+'). Ketik nama daerah saja.';if(!here)$('loc').textContent='Belum ada lokasi.'},{enableHighAccuracy:true,timeout:15000});
+}
+
+async function cari(){
+  const q=$('q').value.trim();if(!q)return;
+  $('err').textContent='';
+  try{
+    const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=id&name='+encodeURIComponent(q));
+    const j=await r.json();
+    if(!j.results){$('res').innerHTML='';$('err').textContent='Daerah tidak ditemukan.';return}
+    $('res').innerHTML=j.results.map((x,i)=>'<button data-i="'+i+'">'+esc([x.name,x.admin2,x.admin1,x.country].filter(Boolean).join(', '))+'</button>').join('');
+    $('res').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const x=j.results[i];setLoc({lat:x.latitude,lon:x.longitude,name:[x.name,x.admin2,x.admin1].filter(Boolean).join(', ')})};
+  }catch(e){blocked()}
+}
+
+function lvl(maxR,ratio){
+  if(maxR>=20||ratio>=3)return['#b3123f','Waspada tinggi','Hujan sangat lebat atau debit sungai jauh di atas normal.'];
+  if(maxR>=10||ratio>=2)return['#d9661a','Siaga','Hujan lebat atau debit sungai naik dua kali normal.'];
+  if(maxR>=5||ratio>=1.3)return['#b8920c','Perhatikan','Hujan sedang atau debit sungai di atas normal.'];
+  return['#1d7a55','Aman','Tidak ada hujan lebat dan debit sungai normal.'];
+}
+
+async function load(){
+  if(!here)return;
+  const {lat,lon}=here;
+  $('loc').textContent=here.name+' · '+lat.toFixed(3)+', '+lon.toFixed(3);
+  try{
+    const [w,f]=await Promise.all([
+      fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=precipitation,precipitation_probability&daily=precipitation_sum&past_days=1&forecast_days=3&timezone=auto').then(r=>r.json()),
+      fetch('https://flood-api.open-meteo.com/v1/flood?latitude='+lat+'&longitude='+lon+'&daily=river_discharge,river_discharge_median&past_days=30&forecast_days=7').then(r=>r.json()).catch(()=>null)
+    ]);
+    last={w,f};draw();
+    $('upd').textContent='Terakhir: '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+'.';
+  }catch(e){blocked()}
+}
+function blocked(){
+  $('err').innerHTML='Data tidak bisa diambil. Biasanya karena file ini dibuka di pratinjau (aplikasi Claude, Files/Quick Look di HP, atau pratinjau email), yang memblokir internet dan GPS. Unduh file ini ke laptop, lalu buka dengan Chrome atau Safari (klik kanan &gt; Open With &gt; Chrome).';
+  $('st').style.background='#5a6b74';$('st').innerHTML='<div class="w"><b>Belum tersambung ke sumber data</b><span>Buka file ini langsung di Chrome atau Safari.</span></div>';
+}
+
+function draw(){
+  if(!last)return;
+  const {w,f}=last,h=w.hourly,nowI=h.time.findIndex(t=>new Date(t+':00')>new Date())-1;
+  const s=Math.max(0,nowI-24),e=Math.min(h.time.length,nowI+49);
+  const T=h.time.slice(s,e),P=h.precipitation.slice(s,e),now=nowI-s;
+  const past24=P.slice(0,now+1).reduce((a,b)=>a+(b||0),0);
+  const next24=P.slice(now+1,now+25).reduce((a,b)=>a+(b||0),0);
+  const maxNext=Math.max(0,...P.slice(now,now+25).map(v=>v||0));
+  let ratio=0,qNow=null,qMed=null,qMax7=null,FT=[],FQ=[],FM=[];
+  if(f&&f.daily){FT=f.daily.time;FQ=f.daily.river_discharge;FM=f.daily.river_discharge_median;
+    const today=new Date();const ds=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+    let ti=FT.indexOf(ds);if(ti<0)ti=30;qNow=FQ[ti];qMed=FM[ti];
+    qMax7=Math.max(...FQ.slice(ti).filter(v=>v!=null));
+    const r=FQ.slice(ti).map((v,i)=>v&&FM[ti+i]?v/FM[ti+i]:0);ratio=Math.max(0,...r);}
+  const [c,t,d]=lvl(maxNext,ratio);
+  $('st').style.background=c;$('st').innerHTML='<div class="w"><b>'+esc(t)+'</b><span>'+esc(d)+'</span></div>';
+  $('ttl').textContent=t==='Aman'?'Belum ada tanda banjir di lokasi ini':'Status '+t.toLowerCase()+' untuk lokasi ini';
+  const fig=[['Hujan 24 jam terakhir',past24.toFixed(1)+' mm'],['Hujan 24 jam ke depan',next24.toFixed(1)+' mm'],['Intensitas tertinggi',maxNext.toFixed(1)+' mm/jam'],
+    ['Debit sungai hari ini',qNow!=null?qNow.toFixed(0)+' m³/s':'–'],['Dibanding normal',qNow&&qMed?(qNow/qMed*100).toFixed(0)+'%':'–']];
+  $('figs').innerHTML=fig.map(x=>'<div><small>'+x[0]+'</small><strong>'+esc(x[1])+'</strong></div>').join('');
+  bars($('c1'),T,P,now);
+  line($('c2'),FT,FQ,FM);
+}
+
+function bars(svg,T,P,now){
+  const W=svg.clientWidth||600,H=260,l=34,b=24,top=10,n=P.length,mx=Math.max(10,...P.map(v=>v||0))*1.1;
+  const y=v=>H-b-(v/mx)*(H-b-top),bw=(W-l)/n;let o='';
+  [0,5,10,20].filter(v=>v<mx).forEach(v=>{o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>'});
+  P.forEach((v,i)=>{v=v||0;const fc=v>=20?'#b3123f':v>=10?'#d9661a':'var(--rain)';o+='<rect x="'+(l+i*bw+0.5)+'" y="'+y(v)+'" width="'+Math.max(1,bw-1)+'" height="'+(H-b-y(v))+'" fill="'+fc+'" opacity="'+(i>now?0.55:1)+'"/>'});
+  const step=Math.ceil(n/(W/70));
+  T.forEach((t,i)=>{if(i%step)return;const hh=t.slice(11,13);o+='<text x="'+(l+i*bw)+'" y="'+(H-6)+'">'+(hh==='00'?t.slice(8,10)+'/'+t.slice(5,7):hh+':00')+'</text>'});
+  o+='<line x1="'+(l+(now+0.5)*bw)+'" x2="'+(l+(now+0.5)*bw)+'" y1="'+top+'" y2="'+(H-b)+'" stroke="var(--acc)" stroke-width="2"/><text x="'+(l+(now+0.5)*bw+4)+'" y="'+(top+10)+'" style="fill:var(--acc)">sekarang</text>';
+  svg.innerHTML=o;
+}
+
+function line(svg,T,Q,M){
+  if(!T.length||Q.every(v=>v==null)){svg.innerHTML='<text x="10" y="30">Tidak ada data sungai untuk titik ini.</text>';return}
+  const W=svg.clientWidth||600,H=260,l=44,b=24,top=10,n=T.length;
+  const mx=Math.max(...Q.concat(M).filter(v=>v!=null))*1.1||1;
+  const x=i=>l+i*(W-l-8)/(n-1),y=v=>H-b-(v/mx)*(H-b-top);
+  const path=A=>A.map((v,i)=>v==null?'':(i&&A[i-1]!=null?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1)).join('');
+  let o='';for(let k=0;k<=4;k++){const v=mx/1.1*k/4;o+='<line x1="'+l+'" x2="'+W+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(v<10?1:0)+'</text>'}
+  const today=new Date(),ds=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  let ti=T.indexOf(ds);if(ti<0)ti=30;
+  o+='<path d="'+path(M)+'" fill="none" stroke="var(--mute)" stroke-dasharray="5 4" stroke-width="1.5"/>';
+  o+='<path d="'+path(Q)+'" fill="none" stroke="var(--riv)" stroke-width="2.5"/>';
+  o+='<line x1="'+x(ti)+'" x2="'+x(ti)+'" y1="'+top+'" y2="'+(H-b)+'" stroke="var(--acc)" stroke-width="2"/><text x="'+(x(ti)+4)+'" y="'+(top+10)+'" style="fill:var(--acc)">hari ini</text>';
+  const step=Math.ceil(n/(W/60));T.forEach((t,i)=>{if(i%step)return;o+='<text x="'+x(i)+'" y="'+(H-6)+'" text-anchor="middle">'+t.slice(8,10)+'/'+t.slice(5,7)+'</text>'});
+  svg.innerHTML=o;
+}
+
+$('gps').onclick=gps;$('cari').onclick=cari;$('ref').onclick=load;
+$('q').onkeydown=e=>{if(e.key==='Enter')cari()};
+const ro=new ResizeObserver(draw);ro.observe($('c1'));
+if(here)load();else gps();
+timer=setInterval(load,15*60*1000);
+}
+</script>
+</body>
+</html>
