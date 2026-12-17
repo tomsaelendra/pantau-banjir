@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pantau banjir live</title>
+<title>Pantau Muka Air Jakarta</title>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -64,7 +64,7 @@ a{color:var(--rain)}
 </head>
 <body>
 <header><div class="w">
-<h1 id="ttl">Tinggi muka air pintu air Jakarta</h1>
+<h1 id="ttl">Pantau Muka Air Jakarta</h1>
 <p id="loc">Data DSDA DKI Jakarta, 39 lokasi pengamatan. Memuat…</p>
 <div class="ctl">
 <button class="p" id="gps">Lacak lokasi saya</button>
@@ -169,9 +169,9 @@ function render(){
   $('sum').innerHTML=LV.map((l,i)=>'<div style="background:'+l[1]+'"><strong>'+n[i]+'</strong><small>'+l[0]+'</small></div>').join('');
   // judul
   $('stop').hidden=!here;
-  if(!here){$('ttl').textContent='Tinggi muka air pintu air Jakarta';$('loc').textContent='Data DSDA DKI Jakarta, '+PA.length+' lokasi pengamatan. '+(n[3]?n[3]+' berstatus Bahaya. ':'')+(n[2]?n[2]+' berstatus Siaga.':'');$('paH').textContent='Semua lokasi pengamatan'}
+  if(!here){$('ttl').textContent='Pantau Muka Air Jakarta';$('loc').textContent='Data DSDA DKI Jakarta, '+PA.length+' lokasi pengamatan. '+(n[3]?n[3]+' berstatus Bahaya. ':'')+(n[2]?n[2]+' berstatus Siaga.':'');$('paH').textContent='Semua lokasi pengamatan'}
   else if(near){const p=list[0];$('ttl').textContent='Pintu air terdekat: '+p.nama;$('loc').textContent=here.name+' · '+p.km.toFixed(1)+' km dari '+p.nama+' ('+LV[p.lv][0]+', '+Math.round(p.v)+' cm)';$('paH').textContent='Lokasi pengamatan, dari yang terdekat'}
-  else{const m=Math.min(...PA.map(p=>p.km??1e9));$('ttl').textContent='Tinggi muka air pintu air Jakarta';$('loc').textContent=here.name+' berjarak '+Math.round(m)+' km dari pintu air DSDA terdekat, jadi daftar memakai urutan DSDA. Grafik hujan di bawah sudah memakai lokasimu.';$('paH').textContent='Semua lokasi pengamatan'}
+  else{const m=Math.min(...PA.map(p=>p.km??1e9));$('ttl').textContent='Pantau Muka Air Jakarta';$('loc').textContent=here.name+' berjarak '+Math.round(m)+' km dari pintu air DSDA terdekat, jadi daftar memakai urutan DSDA. Grafik hujan di bawah sudah memakai lokasimu.';$('paH').textContent='Semua lokasi pengamatan'}
   {const dt=PA.map(p=>p.tg).sort().pop()||'';$('loc').textContent+=' Data terakhir pukul '+dt.slice(11,16)+' WIB'+(NEXT?', pembaruan berikutnya '+hm(NEXT)+' WIB.':'.')}
   // daftar
   $('pa').innerHTML=list.map(p=>{
